@@ -21,10 +21,12 @@ is trusted input, not a Multica API schema or scheduler database. Check native
 pause/trigger state independently; configuration does not prove execution.
 Secrets use supported credential storage or protected files, not this manifest.
 
-`native.team` records role agent IDs, at most two concurrent developers and two
+`native.team` records the primary and supplementary developer IDs, the default
+independent Codex `reviewerId`, at most two concurrent developers and two
 no-progress attempts before reassessment. These are native dispatch instructions,
-not server-enforced task locks or an added scheduler. Skip agents recorded in
-`native.team.unavailableAgentIds` until their named blocker is resolved.
+not server-enforced task locks or an added scheduler. Skip archived agents and
+agents recorded in `native.team.unavailableAgentIds` until their named blocker is
+resolved.
 `native.feedbackPolicyAgents`
 maps each permitted contribution policy to its allowed agent IDs; always intersect
 that set with `native.allowedAgentIds` and the current task scope. Missing policy
@@ -111,9 +113,10 @@ exit with `PREPARED_DISABLED`; do not replay or write GitHub. When enabled:
    removal and input revisions first. Closed cases are not replayed; retain shared
    work still justified by other active reports.
 4. A failed developer/reviewer may be replaced only within the approved team,
-   retaining independent sessions and the highest configured effort. Record the
-   actual model and cancel the superseded retry. Preserve the contribution-specific
-   provider intersection and the required reviewer for its risk. If Mika cannot
+   retaining independent sessions and using the replacement's configured model,
+   effort and service tier. Record the actual settings and cancel the superseded
+   retry. Preserve the contribution-specific provider intersection and the review
+   required by the task's risk. If Mika cannot
    start because of model capacity, an approved Codex substitute may handle the
    bounded control task without changing global models or gaining broader authority.
    Finish in-flight review/delivery before opening more development when Codex
