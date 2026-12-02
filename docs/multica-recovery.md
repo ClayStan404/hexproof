@@ -74,6 +74,35 @@ Prefer compact native list fields and the current handoff, then exact
 metadata, escaped historical JSON or raw execution transcripts into descriptions.
 A repaired association is dispatch, not a confirmed defect or completed fix.
 
+## Select records for daily reconciliation
+
+Start with the latest relevant recovery result and compact current handoffs.
+Use native issue list fields such as `id`, `identifier`, `status`, `assignee_id`,
+and `last_activity_at` and fetch exact metadata keys as needed. Keep the public
+association checkpoint, native intake delivery coverage and each known wait
+independent. Reuse cutoffs only for the sources they cover. Retain unfinished
+pages and pending work from incomplete passes.
+
+Expand records with new events, changed state or evidence, a due wait, or a
+gap in the previous pass. Compare compact observations from the system that
+owns each fact. A quiet native issue does not establish that a receiver case,
+public PR, CI run or release is unchanged. For a fresh receiver check, prefer
+[`read --view summary`](feedback-ai-tools.md#compact-fresh-reads) and use
+`--view changes` with a compatible saved snapshot when contribution changes
+are needed. Check binding, contribution permissions and current state before
+using content. Follow the existing closure, revocation and delivery rules.
+
+Reuse the exact candidate, reviewer verdict and delivery evidence when the
+current facts still support them. Keep uneventful waits with their existing
+next condition. If there is missing or conflicting evidence, expand that
+record within the shared limits and leave any unresolved remainder visible.
+Only advance a completeness marker after covering the relevant source.
+
+In the native result, record coverage by source, how many records required
+detailed reads, the actions taken and any remaining work. Use the next three
+scheduled runs' tool-call counts, durations and results to assess the change
+against comparable earlier runs, taking the amount of work into account.
+
 ## Native wakeups for known work
 
 Use Multica's issue-scoped, one-shot wakeups for an existing task's concrete
@@ -125,7 +154,8 @@ its own task after recording the conclusion, including a request for changes;
 only an approval of the exact candidate can authorize the parent's merge.
 
 When waiting for an external result without a supported condition, use a
-single `--kind at --after 15m` wakeup and a recorded check count/deadline. A tag
+single `--kind at --after 15m` wakeup and a recorded check count/deadline.
+Provider quota follows the [account wait](#wait-for-provider-quota) below. A tag
 release Actions run is not a linked PR: `--until-pr checks` cannot monitor it.
 Retain its exact repository/run ID and use the release runbook's bounded checks.
 On a timeout, reassess once; do not treat elapsed time as success or manufacture
@@ -136,6 +166,27 @@ to yield while work remains. Reopening does not automatically rearm a wait.
 This uses native scheduling only. Runbook uniqueness and retry limits are not
 claims of server-enforced global exactly-once processing. Model effort, runtime
 watchdogs, provider policy and global operation schedules remain unchanged.
+
+## Wait for provider quota
+
+Use an explicit provider message such as `out of usage` to identify exhausted
+account usage, even when Multica reports a generic process failure. Record the
+affected account route, original run, observed reason and exact remaining step
+on the existing task. Reconcile any completed side effects before considering
+another run.
+Agents sharing an exhausted account wait for that allocation to recover.
+For a model-specific failure, use a permitted alternative only after checking
+its availability and the task's provider and independent-review requirements.
+
+When trusted provider or operator evidence gives a reset time, use the
+authorized one-shot issue wait with `--kind at --at <RFC3339 timestamp>`.
+On wake, recheck current eligibility and the exact remaining step. If the
+provider denies usage again, keep the task blocked. Count this wakeup against
+the original run's automatic continuation allowance and reuse an existing wait
+when it covers the same condition. When the reset time is unknown, record the
+account wait and defer dispatch until availability is confirmed. Account
+exhaustion does not authorize a model, tier or billing change or the replay of
+an intake delivery.
 
 ## Bounded native recovery runbook
 
@@ -242,6 +293,7 @@ activate a schedule.
    record completion without sending it again. If publication is uncertain,
    read back the existing stable output ID before another write.
 3. Prefer the existing [one-shot native wait](#native-wakeups-for-known-work).
+   Treat [provider quota](#wait-for-provider-quota) as an account wait.
    Inspect both pending and consumed wait/continuation records. The manifest's
    limit is one automatic continuation per original failed run across all
    passes, not one per daily scan; a consumed attempt cannot be reset by a new
