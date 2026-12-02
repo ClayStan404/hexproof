@@ -94,7 +94,9 @@ wakeup. Daily reconciliation is fallback, not a mandatory delay between stages.
 ## Daily reconciliation task
 
 Read current operator configuration, known handoffs and new events. When disabled,
-exit with `PREPARED_DISABLED`; do not replay or write GitHub. When enabled:
+exit with `PREPARED_DISABLED`; do not replay or write GitHub. For enabled runs,
+use [compact reconciliation reads](multica-recovery.md#select-records-for-daily-reconciliation)
+to identify changed records and due waits before opening detailed histories.
 
 1. Run the separately enabled [public-feedback association sweep](multica-recovery.md#discover-published-feedback-without-a-native-association)
    alongside native history recovery; missing delivery/lineage access does not
@@ -116,9 +118,10 @@ exit with `PREPARED_DISABLED`; do not replay or write GitHub. When enabled:
    retaining independent sessions and using the replacement's configured model,
    effort and service tier. Record the actual settings and cancel the superseded
    retry. Preserve the contribution-specific provider intersection and the review
-   required by the task's risk. If Mika cannot
-   start because of model capacity, an approved Codex substitute may handle the
-   bounded control task without changing global models or gaining broader authority.
+   required by the task's risk. Apply the
+   [account wait](multica-recovery.md#wait-for-provider-quota) for explicit quota
+   exhaustion. An approved and available Codex substitute may handle a bounded
+   control task when the failure is specific to the original model or agent.
    Finish in-flight review/delivery before opening more development when Codex
    capacity is scarce; no silent reviewer downgrade or paid overage.
 5. Continue the existing release candidate/tag/run. Keep the configured action
