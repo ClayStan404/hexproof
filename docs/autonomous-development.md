@@ -48,24 +48,24 @@ leases, provider adapters or development database. Preserve the
 
 ## Team assignment and independence
 
-Resolve actual agents, runtimes, exact models and highest supported reasoning
-levels from the trusted manifest and native readback. `native.allowedAgentIds`
-is the team ceiling; a particular task's scope and contribution permissions can
-narrow it. Workspace membership alone grants no access.
+Resolve role bindings from the trusted manifest. Verify the agents' availability,
+runtime, exact model, configured reasoning effort and service tier through native
+readback. `native.allowedAgentIds` is the team ceiling. A particular task's scope
+and contribution permissions can narrow it. Workspace membership alone grants no
+access.
 
 | Responsibility | Default assignment |
 | --- | --- |
-| Mika: assessment, acceptance criteria, delegation and delivery | Codex Sol; delegate difficult design decisions to Astra. |
-| Routine implementation and focused verification | agy Opus/Argon or Cursor Grok, selected by task fit and available subscription capacity. |
-| Small bounded changes, supporting analysis and fallback implementation | GLM or DeepSeek through the approved Claude runtime. |
-| Independent code review | Separate Codex Sol agent/session; Astra for high-risk changes. |
+| Assessment, acceptance criteria, delegation and delivery | Mika (`native.coordinatorId`). |
+| Eligible owner-scoped implementation and focused verification | The primary developer in `native.team.primaryDeveloperIds`, with `native.team.supplementaryDeveloperIds` for bounded support or fallback. |
+| Independent code review, including high-risk changes | The Codex reviewer in `native.team.reviewerId` in a separate session from implementation. |
 
 These are dispatch defaults, not a model-quality ranking or a pipeline through
 every provider. One developer normally owns reproduction, implementation and
 verification. The reviewer must not have authored or repaired the candidate;
 review findings return to its developer. A distinct tool, account or model name
-alone does not establish independence. Read back the actual model and effort;
-never silently substitute aliases, lower effort or enable paid overages.
+alone does not establish independence. Use the verified per-agent settings.
+Never silently substitute models or effort levels or enable paid overages.
 
 Mika uses the compact handoff and member-result wakeups rather than repeatedly
 polling healthy work or reading complete histories. Reserve scarce Codex capacity
@@ -81,9 +81,9 @@ select an available permitted developer. Record capacity/authentication/model
 failures and cancel superseded retries. Subscription capacity is shared according
 to the provider account, not multiplied by agent count; unknown capacity stays
 unknown. No separate quota scheduler or automatic billing configuration is added.
-Codex remains the default independent reviewer. A separately authorized fallback
-reviewer must meet the same evidence and independence requirements; high-risk
-work waits if its required reviewer is unavailable.
+An eligible fallback Codex reviewer must meet the same evidence and independence
+requirements, including for high-risk work. If every permitted reviewer is
+unavailable or helped author or repair the candidate, keep it waiting for review.
 
 Before sending feedback or derived summaries to any model, intersect the team
 allowlist with `native.feedbackPolicyAgents` for **every** included contribution's
@@ -93,8 +93,11 @@ leaking restricted material. Current OpenAI-only feedback remains with the
 approved Codex agents; owner authorization to configure a broader team does not
 expand historical submitters' permissions. New-provider feedback processing
 requires matching client/receiver disclosure, policy and operational activation.
-If that policy leaves Sol as the eligible implementer, assign implementation to
-Sol and independent review to Astra; never let Sol approve its own candidate.
+For this route, Mika implements and the configured Codex reviewer reviews in a
+separate session. If that reviewer already authored or repaired the candidate,
+Mika can review it in a separate session when eligible under the contribution
+policy and independent of the implementation. Preserve a valid review already
+recorded for the exact candidate.
 
 Normal development has no recurring human product, code-review or release gate.
 The owner can stop or override work. Credentials, limits and capability activation
@@ -178,9 +181,10 @@ Mika establishes observable acceptance criteria and relevant existing contracts
 before implementation. A routine fix needs a concise description, not a design
 essay. Protocol/compatibility, hidden-information projection, permissions,
 concurrency, durable state/recovery and substantial architecture changes need a
-short pre-implementation design decision and Astra review. Identify state
-ownership, interface effects and failure recovery; update existing specifications
-when their contracts change. File or line counts do not determine risk.
+short pre-implementation design decision and independent Codex review. Identify
+state ownership, interface effects and failure recovery; update existing
+specifications when their contracts change. File or line counts do not
+determine risk.
 
 The developer delivers one coherent, working change with applicable tests and
 necessary documentation. Reuse existing facilities; justify new abstractions,
