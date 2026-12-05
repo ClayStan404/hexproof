@@ -50,7 +50,6 @@
         "00000000-0000-4000-8000-000000000000"
       ],
       "reviewerId": "00000000-0000-4000-8000-000000000000",
-      "specialistReviewerId": "00000000-0000-4000-8000-000000000000",
       "maximumConcurrentDevelopers": 2,
       "maximumNoProgressAttempts": 2,
       "unavailableAgentIds": []

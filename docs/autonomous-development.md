@@ -54,6 +54,10 @@ readback. `native.allowedAgentIds` is the team ceiling. A particular task's scop
 and contribution permissions can narrow it. Workspace membership alone grants no
 access.
 
+When resuming older work, resolve the next assignee through the current role
+bindings within the task's authorized scope. Preserve the actors, models and
+review evidence recorded for completed work.
+
 | Responsibility | Default assignment |
 | --- | --- |
 | Assessment, acceptance criteria, delegation and delivery | Mika (`native.coordinatorId`). |
