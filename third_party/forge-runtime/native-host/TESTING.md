@@ -16,7 +16,7 @@ python3 tools/run-forge-regression.py
 It verifies the pinned base archive, builds the current reviewed overlay, and
 places that overlay before the base harness and libraries. Native programs
 cover mana undo, Lotus Bloom choices, viewer snapshots, payment identity,
-prompt waiting and crash diagnostics. The selected Go tests cover mana undo,
+prompt waiting, priority actions and crash diagnostics. The Go tests cover mana undo,
 Lotus Bloom and crash-process cleanup with `-race` and `engineintegration`;
 all selected tests must actually pass, so an empty test selection is a failure.
 These checks use real Java processes and isolated temporary profiles.
@@ -133,6 +133,12 @@ cycles. It preserves the same priority window, validates exact projected pool
 counts and viewer redaction, keeps a subsequent land play and its used quota,
 and completes and resolves a spell paid from floating mana. It is a bounded
 engine-boundary regression, not a completed match or native Qt interaction.
+
+`NativePriorityRegressionTest` casts and resolves Wish on constructed boards
+with registered sideboards. It exercises Forge's cast and land-play actions,
+canceled payment and retry, the one-card limit, and priority during turn
+control. Sideboard identities appear only in the owning player's permitted
+decision and stay out of normal game snapshots.
 
 `NativePrintingAliasRegressionTest` resolves every bundled alias and starts a
 deck containing Ancient Tomb LTC 387z alongside ordinary LTC 387 and TMP 315
