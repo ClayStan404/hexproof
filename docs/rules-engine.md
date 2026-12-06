@@ -1638,9 +1638,11 @@ native input between confirmations.
 
 Native registration includes the player's current sideboard as a separate Forge
 deck section. Wish effects such as Karn, the Great Creator operate on that real
-section; sideboarding between games supplies the revised sections. Sideboard
-identities are never part of ordinary opponent/spectator publications. Only
-native selection/reveal decisions grant their intended temporary visibility.
+section, and sideboarding between games supplies the revised sections. Effects
+such as Wish that let a player play a card from outside the game present Forge's
+legal cast and land-play actions in that player's priority controls. The adapter
+considers sideboard plays only while the owner makes their own decisions.
+Private sideboard identities are scoped to the native decisions that use them.
 
 Token printings use the edition's explicit token set code and collector number,
 not the parent set's ordinary-card numbering. Named token suffixes used only by

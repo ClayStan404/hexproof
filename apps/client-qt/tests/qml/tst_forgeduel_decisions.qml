@@ -818,6 +818,25 @@ ForgeDuelTestCase {
         verify(!table.interaction.submitCardAction("exile-two", "exile-cast"))
         compare(transport.responses.length, 1)
     }
+    function test_sideboardActionsUsePriorityWithoutSnapshotCards() {
+        prompt("chooseAction", {options:[
+            {responseId:"wish-cast", cardId:"sideboard-spell", kind:"cast", label:"Goblin Guide — Cast spell"},
+            {responseId:"wish-land", cardId:"sideboard-land", kind:"playLand", label:"Plains — Play land"},
+            {responseId:"$pass", kind:"pass", label:"Pass"}]})
+        const fallback = item("rulesPriorityFallbackActions")
+        tryCompare(fallback, "count", 2)
+        verify(!item("rulesZoneActions").visible)
+        verify(fallback.visible)
+        const spell = fallback.itemAtIndex(0)
+        verify(spell.visible && spell.enabled, "The priority list should show an enabled sideboard cast")
+        mouseClick(spell)
+        compare(transport.responses.length, 1)
+        compare(transport.responses[0].response, "wish-cast")
+
+        prompt("chooseAction", {options:[{responseId:"$pass", kind:"pass", label:"Pass"}]})
+        tryCompare(fallback, "count", 0)
+        compare(transport.responses.length, 1)
+    }
     function test_handDragUsesCurrentForgeAction() {
         action("playLand", "hand-0")
         const hand = item("forgeHandCard-hand-0"), target = item("forgeHandDropArea")

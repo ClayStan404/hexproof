@@ -6,9 +6,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import forge.card.MagicColor;
+import forge.deck.DeckSection;
 import forge.game.GameStage;
 import forge.game.ability.AbilityFactory;
 import forge.game.card.Card;
+import forge.game.card.CardFactory;
 import forge.game.cost.CostExile;
 import forge.game.mana.Mana;
 import forge.game.phase.PhaseType;
@@ -20,7 +22,9 @@ import forge.localinstance.properties.ForgePreferences.FPref;
 import forge.model.FModel;
 import forge.player.PlayerControllerHuman;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.hexproof.forge.NativeCallbackRegressionTest.*;
 
@@ -36,12 +40,116 @@ public final class NativePriorityRegressionTest {
                 prefs.setPref(FPref.UI_SHOW_ACTIONABLE_HIGHLIGHTS, false);
                 return null;
             });
+            wish(base, false);
+            wish(base, true);
             for (String scenario : List.of("empty", "mana", "land", "unaffordable", "affordable",
                     "zero-cost", "mixed-abilities", "exile", "command", "optional-payment",
                     "sacrifice-mana", "floating-mana", "phyrexian")) run(base, scenario);
             for (String scenario : List.of("payable-instant", "alternative-cost", "no-action"))
                 necrodominance(base, scenario);
         }
+    }
+
+    private static void wish(NativeGuiBase base, boolean playLand) throws Exception {
+        JsonObject setup = NativeIsolationRegressionTest.setup("native-wish", 42);
+        JsonArray players = setup.getAsJsonArray("players");
+        JsonArray ownSideboard = new JsonArray(), opposingSideboard = new JsonArray();
+        ownSideboard.add(NativeSession.object("name", "Goblin Guide"));
+        ownSideboard.add(NativeSession.object("name", "Plains"));
+        opposingSideboard.add(NativeSession.object("name", "Island"));
+        players.get(0).getAsJsonObject().add("sideboard", ownSideboard);
+        players.get(1).getAsJsonObject().add("sideboard", opposingSideboard);
+
+        try (NativeSession session = new NativeSession(setup, base); var scope = session.context.enter()) {
+            base.setTestSession(session);
+            Player owner = session.game.getPlayers().get(0), opponent = session.game.getPlayers().get(1);
+            session.game.setAge(GameStage.Play);
+            session.game.setStartingPlayer(owner);
+            session.game.getPhaseHandler().devModeSet(PhaseType.MAIN1, owner, false, 2);
+            session.game.getPhaseHandler().setPriority(owner);
+            for (Player player : List.of(owner, opponent)) {
+                for (var printing : player.getRegisteredPlayer().getDeck().get(DeckSection.Sideboard).toFlatList()) {
+                    player.getZone(ZoneType.Sideboard).add(CardFactory.getCard(printing, player, session.game));
+                }
+            }
+            Card spell = owner.getCardsIn(ZoneType.Sideboard).stream().filter(Card::isCreature).findFirst().orElseThrow();
+            Card land = owner.getCardsIn(ZoneType.Sideboard).stream().filter(Card::isLand).findFirst().orElseThrow();
+            Card other = opponent.getCardsIn(ZoneType.Sideboard).getFirst();
+            Card wish = card(session.game, owner, "Wish", ZoneType.Hand);
+            for (int i = 0; i < 4; i++) card(session.game, owner, "Mountain", ZoneType.Battlefield);
+
+            var human = (PlayerControllerHuman) owner.getController();
+            Card selected = playLand ? land : spell;
+            AtomicInteger priorities = new AtomicInteger(), payments = new AtomicInteger();
+            drive(session, owner, () -> {
+                var chosen = human.chooseSpellAbilityToPlay();
+                require(chosen != null && chosen.getFirst().getHostCard() == wish
+                        && human.playChosenSpellAbility(chosen.getFirst()), "Could not cast Wish");
+                session.game.getStack().resolveStack();
+                session.game.getAction().checkStaticAbilities();
+                if (playLand) {
+                    long control = session.game.getNextTimestamp();
+                    owner.addController(control, opponent);
+                    require(((PlayerControllerHuman) owner.getController()).chooseSpellAbilityToPlay() == null,
+                            "A controlling player selected a card outside the game");
+                    owner.removeController(control);
+                } else {
+                    chosen = human.chooseSpellAbilityToPlay();
+                    require(chosen != null && chosen.getFirst().getHostCard().getId() == spell.getId()
+                            && !human.playChosenSpellAbility(chosen.getFirst())
+                            && owner.getCardsIn(ZoneType.Sideboard).anyMatch(card -> card.getId() == spell.getId()),
+                            "Canceling payment did not leave the spell in the sideboard");
+                    // The normal phase loop recalculates static effects before granting priority again.
+                    session.game.getAction().checkStaticAbilities();
+                }
+                chosen = human.chooseSpellAbilityToPlay();
+                require(chosen != null && chosen.getFirst().getHostCard().getId() == selected.getId()
+                        && human.playChosenSpellAbility(chosen.getFirst()), "Wish could not play the selected card");
+                if (!playLand) session.game.getStack().resolveStack();
+                require(owner.getCardsIn(ZoneType.Battlefield).anyMatch(card -> card.getId() == selected.getId()),
+                        "The selected sideboard card did not reach the battlefield");
+                session.game.getAction().checkStaticAbilities();
+                require(human.chooseSpellAbilityToPlay() == null, "Final priority pass selected a spell");
+            }, input -> {
+                if (input.get("type").getAsString().equals("payManaCost")) {
+                    return NativeSession.object("type", payments.getAndIncrement() == 1 ? "cancel" : "pay");
+                }
+                require(input.get("type").getAsString().equals("chooseAction"), "Expected native Wish priority");
+                int step = priorities.getAndIncrement();
+                boolean permission = step == 2 || (step == 1 && !playLand);
+                JsonObject envelope = JsonParser.parseString(session.prompt(0)).getAsJsonObject();
+                Player decider = owner.isControlled() ? opponent : owner;
+                require(envelope.get("decidingPlayerId").getAsString().equals(session.playerId(decider)),
+                        "Wish priority was assigned to the wrong seat");
+                Map<String, String> actionTypes = new HashMap<>();
+                for (var value : input.getAsJsonArray("actions")) {
+                    JsonObject action = value.getAsJsonObject();
+                    actionTypes.put(action.get("id").getAsString(), action.get("type").getAsString());
+                }
+                require("playLand".equals(actionTypes.get("card:" + land.getId())) == permission
+                                && "cast".equals(actionTypes.get("card:" + spell.getId())) == permission,
+                        "Wrong Wish actions at priority " + step + " (expected sideboard plays: " + permission + "): " + input);
+                require(!actionTypes.containsKey("card:" + other.getId()), "Wish offered an opponent's sideboard card");
+                for (int viewer : List.of(-1, 0, 1)) {
+                    String snapshot = session.snapshot(viewer);
+                    for (Card candidate : List.of(land, spell, other)) {
+                        require((step == 3 && candidate == selected) || !snapshot.contains(candidate.getName()),
+                                "A sideboard card appeared in a normal game snapshot");
+                    }
+                }
+                if (permission) {
+                    require(!input.get("autoPassEligible").getAsBoolean(), "Wish play was eligible for automatic pass");
+                } else if (step > 0) {
+                    return NativeSession.object("type", "pass");
+                }
+                JsonObject action = NativeSession.object("type", "act");
+                action.addProperty("actionId", "card:" + (step == 0 ? wish : selected).getId());
+                return action;
+            });
+            require(priorities.get() == 4 && payments.get() == (playLand ? 1 : 3),
+                    "The Wish scenario skipped a priority or payment step");
+        }
+        System.out.println("PASS native Wish " + (playLand ? "land play" : "cast and payment cancellation"));
     }
 
     private static void necrodominance(NativeGuiBase base, String scenario) throws Exception {

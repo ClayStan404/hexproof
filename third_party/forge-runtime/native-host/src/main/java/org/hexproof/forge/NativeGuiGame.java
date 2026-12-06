@@ -230,7 +230,12 @@ final class NativeGuiGame implements InvocationHandler {
             Map<String, Runnable> actions = new LinkedHashMap<>();
             JsonArray options = new JsonArray();
             List<SpellAbility> priorityAbilities = new ArrayList<>();
-            for (Card c : session.game.getCardsInGame()) {
+            List<Card> candidates = new ArrayList<>(session.game.getCardsInGame());
+            // Forge keeps Wish candidates outside the game and permits only the owner to see their sideboard.
+            if (!paying && !owner().isControlled()) {
+                candidates.addAll(owner().getCardsIn(ZoneType.Sideboard));
+            }
+            for (Card c : candidates) {
                 if (!mayExpose(c)) continue;
                 String description = current.getActivateAction(c);
                 if (description == null) continue;
