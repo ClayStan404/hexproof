@@ -248,10 +248,10 @@ release inputs without printing them or embedding server credentials.
 Official source defaults select the reviewed public endpoint and formal disclosure
 from [the client configuration](../apps/client-qt/config/feedback.official.json). The
 [cutover procedure](feedback-operations.md#official-public-configuration-and-notice-upgrades)
-keeps the existing Multica/OpenAI policy and native binding while advancing
-only the notice revision. This preserves previously published contributions'
-original processing permission; it does not reauthorize unpublished payloads
-under a changed notice or enable additional providers.
+describes how a notice or provider-policy update keeps the native binding while
+matching client and receiver disclosures. Each contribution keeps its original
+processing policy; a later notice or provider list does not reauthorize
+unpublished payloads or broaden historical contributions.
 
 When online submission is disabled or no qualified V2 configuration is supplied,
 the composer explains that online submission is not enabled in this build and

@@ -1412,8 +1412,8 @@ public discussion; it is not private chat. A delayed question deadline does
 not silently prohibit later evidence. Refresh failures retain the last known
 thread with its sync time rather than claiming a new result.
 
-The official notice names GitHub, Multica and OpenAI for publication and
-processing. Automation does not guarantee human review, an immediate response,
+The official notice names GitHub for publication and Multica, Claude Code,
+AIHub, GLM, DeepSeek, MiniMax and Kimi for automated processing. Automation does not guarantee human review, an immediate response,
 acceptance of a suggestion or a fix. Network or development-machine downtime
 may delay processing. Do not resubmit a delayed case to make a second queue.
 
