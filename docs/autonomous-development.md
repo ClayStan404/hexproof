@@ -62,7 +62,7 @@ review evidence recorded for completed work.
 | --- | --- |
 | Assessment, acceptance criteria, delegation and delivery | Mika (`native.coordinatorId`). |
 | Eligible owner-scoped implementation and focused verification | The primary developer in `native.team.primaryDeveloperIds`, with `native.team.supplementaryDeveloperIds` for bounded support or fallback. |
-| Independent code review, including high-risk changes | The Codex reviewer in `native.team.reviewerId` in a separate session from implementation. |
+| Independent code review, including high-risk changes | The independent reviewer in `native.team.reviewerId` in a separate session from implementation. |
 
 These are dispatch defaults, not a model-quality ranking or a pipeline through
 every provider. One developer normally owns reproduction, implementation and
@@ -72,7 +72,7 @@ alone does not establish independence. Use the verified per-agent settings.
 Never silently substitute models or effort levels or enable paid overages.
 
 Mika uses the compact handoff and member-result wakeups rather than repeatedly
-polling healthy work or reading complete histories. Reserve scarce Codex capacity
+polling healthy work or reading complete histories. Reserve scarce reviewer capacity
 for independent review and difficult decisions: finish in-flight reviews before
 opening more development when capacity is tight. Start at most two independent
 development tasks; serialize changes to the same module and avoid overlapping
@@ -85,7 +85,7 @@ select an available permitted developer. Record capacity/authentication/model
 failures and cancel superseded retries. Subscription capacity is shared according
 to the provider account, not multiplied by agent count; unknown capacity stays
 unknown. No separate quota scheduler or automatic billing configuration is added.
-An eligible fallback Codex reviewer must meet the same evidence and independence
+An eligible fallback reviewer must meet the same evidence and independence
 requirements, including for high-risk work. If every permitted reviewer is
 unavailable or helped author or repair the candidate, keep it waiting for review.
 
@@ -93,15 +93,19 @@ Before sending feedback or derived summaries to any model, intersect the team
 allowlist with `native.feedbackPolicyAgents` for **every** included contribution's
 recorded policy. Unknown policies or missing provenance stop delegation. Keep
 mixed-policy work on the common permitted route or split its context without
-leaking restricted material. Current OpenAI-only feedback remains with the
-approved Codex agents; owner authorization to configure a broader team does not
-expand historical submitters' permissions. New-provider feedback processing
+leaking restricted material. Contributions recorded under the current
+multi-provider policy may be processed only by its approved agents in
+`native.feedbackPolicyAgents`; historical OpenAI-only contributions remain with
+approved OpenAI agents, and owner authorization to configure a broader team does
+not expand historical submitters' permissions. New-provider feedback processing
 requires matching client/receiver disclosure, policy and operational activation.
-For this route, Mika implements and the configured Codex reviewer reviews in a
-separate session. If that reviewer already authored or repaired the candidate,
-Mika can review it in a separate session when eligible under the contribution
-policy and independent of the implementation. Preserve a valid review already
-recorded for the exact candidate.
+For a permitted feedback route, the assigned developer implements and the
+configured independent reviewer reviews in a separate session. If that reviewer
+already authored or repaired the candidate, Mika can review it in a separate
+session when eligible under the contribution policy and independent of the
+implementation. Keep the candidate waiting when no permitted independent
+reviewer is available. Preserve a valid review already recorded for the exact
+candidate.
 
 Normal development has no recurring human product, code-review or release gate.
 The owner can stop or override work. Credentials, limits and capability activation
@@ -185,7 +189,7 @@ Mika establishes observable acceptance criteria and relevant existing contracts
 before implementation. A routine fix needs a concise description, not a design
 essay. Protocol/compatibility, hidden-information projection, permissions,
 concurrency, durable state/recovery and substantial architecture changes need a
-short pre-implementation design decision and independent Codex review. Identify
+short pre-implementation design decision and independent review. Identify
 state ownership, interface effects and failure recovery; update existing
 specifications when their contracts change. File or line counts do not
 determine risk.

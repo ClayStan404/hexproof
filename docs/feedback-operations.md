@@ -89,28 +89,39 @@ contains no receiver credentials. Before a release build, check the public
 repository's `HEXPROOF_FEEDBACK_CONFIG_JSON` Actions variable: a nonempty value
 overrides the source defaults and must either match them or be removed.
 
-The official notice uses `hexproof-public-20261024-v2`. The client exposes the
+The current official notice uses `hexproof-public-20261222-v3`. The client exposes the
 full notice through an in-app reading action and omits hosting addresses,
 model/effort names and internal coordination details from user-facing prose.
 Confirm installed revisions from current deployment records and service state.
-Keep provider policy `hexproof-test-openai-multica-20261023-v1` unchanged in
-the current client, receiver `public` object and receiver `multica` object.
-Despite its historical name, this identifier retains qualified Multica/OpenAI
-processing permission. Resolve the permitted Codex agents from
-`native.feedbackPolicyAgents`; changed role assignments within that approved
-OpenAI route do not authorize Claude, GLM, DeepSeek, agy or Cursor/Grok access.
-The broader owner-approved development team is separate from feedback consent.
+Use provider policy `hexproof-test-multiprovider-multica-20261222-v1` consistently
+in the client, receiver `public` object and receiver `multica` object. It
+authorizes the approved Multica team on the configured Claude Code/AIHub route
+using the GLM, DeepSeek, MiniMax and Kimi models. Resolve the permitted agent IDs
+from `native.feedbackPolicyAgents` and always intersect them with
+`native.allowedAgentIds` and the task scope; the broader owner-approved
+development team does not expand feedback consent by itself.
 
-A future multi-provider notice must name the actual processing services, including
-intermediary coding-tool services where applicable, and use a new policy revision.
-Prepare it with matching client/receiver inputs and verify historical-case access
-before activation. Do not overwrite the current disclosure merely to make a new
-agent eligible, copy old feedback or derived summaries into a new-provider task,
-or infer consent from a later notice. Until a separately authorized coordinated
-rollout, retain the current official client configuration and OpenAI-only route.
+Historical contributions recorded under notice `hexproof-public-20261024-v2` and
+provider policy `hexproof-test-openai-multica-20261023-v1` retain their original
+OpenAI-only processing permission. That policy authorizes only approved OpenAI
+agents; the current Claude-hosted team is not an approved OpenAI route, so
+historical contributions remain waiting and must not be read or delegated to it.
+A different provider-policy identifier prevents old cases from being exported
+even if its display name looked equivalent.
+
+Provider-list changes must name the actual processing services, including
+intermediary coding-tool services where applicable, and use a new policy revision
+with matching notice, client and receiver inputs. Prepare the release and receiver
+inputs together, verify historical-case access and drain old-notice publications
+before activation; client release and receiver deployment remain separately
+authorized operations. Do not overwrite the current disclosure merely to make a
+new agent eligible, copy restricted feedback into a new-provider task, or infer
+consent from a later notice.
 
 For a disclosure-only revision, change `public.noticeRevision` and
 `public.noticeText` together with the matching client disclosure and notice page.
+For a provider-policy change, update the client build configuration, receiver
+`public` and `multica` objects and notice page together.
 Preserve repository and actor identities, token references, both
 stores, sockets, native workspace/Autopilot IDs and the webhook credential.
 The native binding includes the webhook destination, so a routine launch must

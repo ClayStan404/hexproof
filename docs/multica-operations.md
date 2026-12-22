@@ -22,7 +22,7 @@ pause/trigger state independently; configuration does not prove execution.
 Secrets use supported credential storage or protected files, not this manifest.
 
 `native.team` records the primary and supplementary developer IDs, the default
-independent Codex `reviewerId`, at most two concurrent developers and two
+independent `reviewerId`, at most two concurrent developers and two
 no-progress attempts before reassessment. These are native dispatch instructions,
 not server-enforced task locks or an added scheduler. Skip archived agents and
 agents recorded in `native.team.unavailableAgentIds` until their named blocker is
@@ -120,10 +120,11 @@ to identify changed records and due waits before opening detailed histories.
    retry. Preserve the contribution-specific provider intersection and the review
    required by the task's risk. Apply the
    [account wait](multica-recovery.md#wait-for-provider-quota) for explicit quota
-   exhaustion. An approved and available Codex substitute may handle a bounded
-   control task when the failure is specific to the original model or agent.
-   Finish in-flight review/delivery before opening more development when Codex
-   capacity is scarce; no silent reviewer downgrade or paid overage.
+   exhaustion. An approved and available substitute from the configured team may
+   handle a bounded control task when the failure is specific to the original
+   model or agent. Finish in-flight review/delivery before opening more development
+   when reviewer or model capacity is scarce; no silent reviewer downgrade or
+   paid overage.
 5. Continue the existing release candidate/tag/run. Keep the configured action
    and time limits; an unresolved or incomplete scan remains visible. Do not
    turn a limit into success or create a replacement CI run without reconciliation.
