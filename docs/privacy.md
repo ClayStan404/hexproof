@@ -455,15 +455,19 @@ that contribution's authorization. Direct GitHub contributions retain their
 public origin and applicable collaboration-policy record; the service must not
 fabricate a client confirmation or infer authority solely from a later notice.
 
-The official 3.1.0 disclosure is maintained in the
+The official disclosure is maintained in the
 [public notice page](https://47.97.30.103/feedback/privacy) and the
 [matching build configuration](../apps/client-qt/config/feedback.official.json).
-It currently names GitHub for publication and Multica/OpenAI for automated
-processing; other configured development tools are not thereby permitted to
-receive feedback. The 2026-10-24 notice revision retains the qualified
-processing-policy identifier so already published contributions keep their
-original authorization. See the [cutover procedure](feedback-operations.md#official-public-configuration-and-notice-upgrades)
-for draining old-notice publications before changing the current disclosure.
+The current `hexproof-public-20261222-v3` notice names GitHub for publication and
+Multica, Claude Code, AIHub, GLM, DeepSeek, MiniMax and Kimi for automated
+processing under provider policy `hexproof-test-multiprovider-multica-20261222-v1`;
+other configured development tools are not thereby permitted to receive
+feedback. Contributions recorded under the earlier 2026-10-24 notice and
+`hexproof-test-openai-multica-20261023-v1` retain their original OpenAI-only
+authorization and are not broadened by the later notice or provider list. See the
+[cutover procedure](feedback-operations.md#official-public-configuration-and-notice-upgrades)
+for draining old-notice publications and coordinating the client/receiver
+rollout before activation.
 
 Public issues, comments and required public attachments form the ongoing
 development record. The legacy private receiver's 90-day content expiry does

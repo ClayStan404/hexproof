@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -72,9 +73,22 @@ class FeedbackConfigTests(unittest.TestCase):
         self.assertEqual(value["apiBase"], "https://47.97.30.103/feedback/v2")
         self.assertEqual(value["privacyUrl"], "https://47.97.30.103/feedback/privacy")
         self.assertEqual(value["publicRepository"], "ClayStan404/hexproof")
-        self.assertEqual(value["noticeRevision"], "hexproof-public-20261024-v2")
-        self.assertEqual(value["providerPolicyRevision"], "hexproof-test-openai-multica-20261023-v1")
+        self.assertEqual(value["noticeRevision"], "hexproof-public-20261222-v3")
+        self.assertEqual(value["providerPolicyRevision"], "hexproof-test-multiprovider-multica-20261222-v1")
         self.assertIn("https://47.122.120.151/feedback/v1", value["receiptOnlyApiBases"])
+        for provider in ("GitHub", "Multica", "Claude Code", "AIHub", "GLM", "DeepSeek", "MiniMax", "Kimi"):
+            self.assertIn(provider, value["noticeText"])
+        self.assertNotIn("OpenAI", value["noticeText"])
+
+    def test_official_config_and_privacy_page_match(self):
+        value = CONFIG.parse((ROOT / "apps/client-qt/config/feedback.official.json").read_text())
+        page = (ROOT / "deploy/feedback/privacy.html").read_text()
+        match = re.search(
+            r'<div id="feedback-disclosure" data-notice-revision="([^"]+)">(.*?)</div>',
+            page, re.S)
+        self.assertIsNotNone(match)
+        self.assertEqual(match.group(1), value["noticeRevision"])
+        self.assertEqual(match.group(2), value["noticeText"])
 
     def test_packaging_defaults_are_used_and_environment_can_disable_them(self):
         with tempfile.TemporaryDirectory() as directory:
