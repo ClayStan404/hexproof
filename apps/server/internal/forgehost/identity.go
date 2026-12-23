@@ -5,7 +5,7 @@ package forgehost
 
 // RuntimeID covers native sources, reviewed patches, and the diagnostic generator.
 // Verify changes with third_party/forge-runtime/build-overlay.py --identity.
-const RuntimeID = "0485ad49fb10c8ef5b3eda2a002c963d59be71dc-adapter35-ef75ddc5e85b634b2ede60882a9eae8d4eee4ca5089b85095d3ddc887380055d"
+const RuntimeID = "0485ad49fb10c8ef5b3eda2a002c963d59be71dc-adapter36-1971a4720a41dcf40809fdc66e717ae899b0a29d51e7416cac35410d69e16da9"
 
 // BaseRuntimeID is the immutable downloadable resource/dependency distribution.
 // The packaged overlay supersedes its old adapter classes before starting Java.

@@ -6,6 +6,14 @@ upstream revision, native adapter revision and reviewed native patch.
 The adapter reuses native inputs, costs, legal choices and cancellation.
 The old Manabrew harness, fork patches and build path have been retired.
 
+Revision 36 makes cast-from zone owner restrictions safe for shared zones.
+`wasCastFromYour` and `wasCastFromTheir` are false for a card whose cast-from
+zone has no player. Native priority examines every card in the game, including
+spells on the stack, and Forge's alternative-cost search checks such a spell
+through a copy cast from the stack itself; the previous adapter dereferenced
+the stack's missing player and raised `NullPointerException`. The reviewed
+patch changes only that check and keeps the revision-25 base.
+
 Revision 34 also exposes source undo at ordinary priority after producing
 floating mana. Only the next native undo entry is offered, and only for an
 entirely unspent, reversible mana activation owned by the current priority

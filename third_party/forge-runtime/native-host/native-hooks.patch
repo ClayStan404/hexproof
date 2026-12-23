@@ -458,6 +458,25 @@ index 7c6c6c929dc93166652d3ab868a6f3730387f496..956e23a7082808c2e6a00f6cb26428ab
          if (pc instanceof PaperCard) {
              Card res = cp2card.get(pc);
              if (res == null) {
+diff --git a/forge-game/src/main/java/forge/game/card/CardProperty.java b/forge-game/src/main/java/forge/game/card/CardProperty.java
+index 2d88aba3c01b629fdc424d8fc755b79f5778d909..68d45f31465f67464baf39facb3879b9587be25d 100644
+--- a/forge-game/src/main/java/forge/game/card/CardProperty.java
++++ b/forge-game/src/main/java/forge/game/card/CardProperty.java
+@@ -1928,9 +1928,12 @@ public class CardProperty {
+                 strZone = strZone.substring(0, strZone.indexOf("ByYou", 0));
+             }
+             final ZoneType realZone = ZoneType.smartValueOf(strZone);
+-            if (card.getCastFrom() == null || card.getCastSA() == null || (zoneOwner != null && !card.getCastFrom().getPlayer().equals(zoneOwner))
++            final Zone castFrom = card.getCastFrom();
++            if (castFrom == null || card.getCastSA() == null
++                    // Shared zones such as the stack have no player and belong to neither owner.
++                    || (zoneOwner != null && !zoneOwner.equals(castFrom.getPlayer()))
+                     || (byYou && !sourceController.equals(card.getCastSA().getActivatingPlayer()))
+-                    || realZone != card.getCastFrom().getZoneType()) {
++                    || realZone != castFrom.getZoneType()) {
+                 return false;
+             }
+         } else if (property.startsWith("wasCast")) {
 diff --git a/forge-game/src/main/java/forge/game/card/CounterCustomType.java b/forge-game/src/main/java/forge/game/card/CounterCustomType.java
 index d9a72808a9ffe0850a9e10a273966c2c91003fcd..72fc2fc6648b04140826a7ef5d082488884ce2bb 100644
 --- a/forge-game/src/main/java/forge/game/card/CounterCustomType.java

@@ -16,8 +16,8 @@ python3 tools/run-forge-regression.py
 It verifies the pinned base archive, builds the current reviewed overlay, and
 places that overlay before the base harness and libraries. Native programs
 cover mana undo, Lotus Bloom choices, viewer snapshots, payment identity,
-payment refresh ownership, prompt waiting, priority actions and crash
-diagnostics. The Go tests cover mana undo,
+payment refresh ownership, cast-from zone owners, prompt waiting, priority
+actions and crash diagnostics. The Go tests cover mana undo,
 Lotus Bloom and crash-process cleanup with `-race` and `engineintegration`;
 all selected tests must actually pass, so an empty test selection is a failure.
 These checks use real Java processes and isolated temporary profiles.
@@ -429,6 +429,24 @@ a payable instant and Soul Spike's alternative cost retain control, while a
 hand with no available action can pass. Native cleanup follows that window,
 discards to five, and applies Necrodominance's exile replacement. These cases
 use constructed boards rather than a complete match.
+
+`NativeCastFromZoneRegressionTest` casts a real spell from the hand in a
+two-player Commander game while a permanent filters stack spells by the zone
+their controller cast them from: The Twelfth Doctor's negated restriction and
+Quandrix, the Proof's plain one. Native priority examines every card in the
+game, and Forge's alternative-cost search gives a spell already on the stack a
+copy whose cast-from zone is the stack, a shared zone without a player. Both
+priority windows must render: the negated restriction reaches that copy in the
+first window and the plain one in the second, after the first scan records the
+spell's activating player. Against adapter 35 both raise the reported
+`NullPointerException` in `CardProperty.cardHasProperty` and fail the session;
+an optional `doctor` or `proof` argument runs one script to observe each
+window. Assertions also cover the keyword each script grants or withholds from
+the real hand-cast spell, the owner and type of that spell's cast-from zone,
+and that a copy cast from the shared stack zone matches neither
+`wasCastFromYourHand`, `wasCastFromTheirHand` nor
+`wasCastFromYourHandByYou`. These are constructed boards; the original Windows
+game, its unidentified card and native Qt input are not reproduced.
 
 `NativeSnapshotRegressionTest` builds synthetic boards and checks the actual
 Forge projection for owner, opponent, and spectator. It covers private zones,
