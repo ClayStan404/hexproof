@@ -21,6 +21,15 @@ application changes that use new catalog metadata are included here.
   undo, automatic payment and failure reporting keep their behavior. A
   real-engine regression covers the overlap, completion, nested fee and stale
   refresh cases for the crash reported in issue #55.
+- Native Forge priority no longer aborts the game with
+  `NullPointerException` when a spell is on the stack and a permanent filters
+  spells by the zone their controller cast them from, for example The Twelfth
+  Doctor or Quandrix, the Proof. The engine examined a copy of the stack spell
+  as cast from the stack itself, which has no player, and dereferenced that
+  missing player in `wasCastFromYour` and `wasCastFromTheir` restrictions. Such
+  a copy now matches neither owner restriction. A real-engine regression covers
+  both priority windows and the cast-from zone owners for the crash reported in
+  issue #63.
 
 ## [3.4.0] - 2026-11-13
 

@@ -1795,6 +1795,15 @@ without another click. Nested fee and color decisions stay answerable,
 cancellation and concession still stop the payment, and a failing callback keeps
 the terminal diagnostic without completing or refreshing it.
 
+A card's cast-from zone owner restrictions ignore shared zones. When Forge
+evaluates `wasCastFromYour` or `wasCastFromTheir` for a card whose cast-from
+zone has no player, such as the copy its alternative-cost search builds for a
+spell that is already on the stack, the restriction is false instead of
+dereferencing the missing player. A spell cast from a player's hand, graveyard
+or command zone keeps its normal owner and zone result. Native priority
+examines every card in the game, so it must be able to render with a spell on
+the stack next to a static ability that filters spells by their cast-from zone.
+
 Synchronous native name/number menus dispatch concession on their waiting
 callback thread, including the GUI dispatcher. Terminal concession releases
 abandoned callbacks without inventing an answer and publishes Forge's actual
