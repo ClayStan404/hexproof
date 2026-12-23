@@ -16,7 +16,8 @@ python3 tools/run-forge-regression.py
 It verifies the pinned base archive, builds the current reviewed overlay, and
 places that overlay before the base harness and libraries. Native programs
 cover mana undo, Lotus Bloom choices, viewer snapshots, payment identity,
-prompt waiting, priority actions and crash diagnostics. The Go tests cover mana undo,
+payment refresh ownership, prompt waiting, priority actions and crash
+diagnostics. The Go tests cover mana undo,
 Lotus Bloom and crash-process cleanup with `-race` and `engineintegration`;
 all selected tests must actually pass, so an empty test selection is a failure.
 These checks use real Java processes and isolated temporary profiles.
@@ -90,6 +91,24 @@ published snapshot. `NativePaymentIdRegressionTest` taps lands for Grizzly
 Bears one mana at a time, requires every step of that payment to publish the
 same `sa:` id, and requires the following Llanowar Elves spell to publish a
 different one.
+
+`NativePaymentRefreshRegressionTest` enables the hosted highlight preference
+and parks real threads at the game's static-effect recalculation. A split card
+in hand makes each payment highlight scan recalculate static effects, as in a
+player's game. Its scenarios cover a refresh of a real payment during a real
+Forest activation; an old refresh during the completion of manual, automatic
+and life-paid final payments; the parent refresh that Forge itself queues when
+a Prismite fee paid by Sol Ring is removed; stale refreshes after cancellation,
+for a replacement payment and during the resumed cast; cancelling the nested
+fee and its parent; concession and session close during a nested fee; and an
+injected failure inside the mana callback. Assertions cover continuous-effect
+results, controller identity, paid-for bookkeeping, one latch release, life,
+the mana pool, tapped sources, the stack and prompt publication. Against the
+previous adapter the overlap, completion, nested-fee and stale scenarios fail;
+the first three leave the reported `ConcurrentModificationException` in the
+engine's terminal diagnostic. These are constructed two-seat boards; the
+original Windows game, other multi-seat interleavings and native Qt input are
+not reproduced.
 
 `NativeLotusBloomRegressionTest` drives the actual Lotus Bloom sacrifice and
 mana effect. It checks all five standalone color choices, a standalone choice

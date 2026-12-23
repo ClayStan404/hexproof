@@ -9,6 +9,19 @@ application changes that use new catalog metadata are included here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Native Forge mana payments no longer refresh their prompt while a mana
+  source's callback is still running or completing. A payment highlight scan
+  can recalculate static effects, for example for a split card in hand. When
+  that scan ran on the game's UI thread at the same moment as the callback,
+  it raised `ConcurrentModificationException` and aborted the game; removing a
+  nested source fee such as Prismite queued the same overlapping refresh.
+  Payment completion now stays exclusive with these refreshes. Cancellation,
+  undo, automatic payment and failure reporting keep their behavior. A
+  real-engine regression covers the overlap, completion, nested fee and stale
+  refresh cases for the crash reported in issue #55.
+
 ## [3.4.0] - 2026-11-13
 
 ### Added
