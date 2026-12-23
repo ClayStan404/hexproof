@@ -413,8 +413,8 @@ Full detail: `table-layout.md`, `match-flow.md`.
 - **Battlefield-first table:** room/turn actions in the left rail, a dedicated
   optional log/chat rail on the right, remote zones at the upper-right of their
   battlefield, and local zones beside the hand.
-- Card detail is a pointer-adjacent hover preview; no fixed inspector or player
-  columns reserve battlefield width.
+- Card detail is a click-opened preview beside the card, never a hover popup;
+  no fixed inspector or player columns reserve battlefield width.
 - A compact 11-step turn controller fills the existing left action rail instead
   of consuming battlefield height. Explicit attack/block declarations
   cover ordinary combat coordination; card text and unusual rules remain

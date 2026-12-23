@@ -48,7 +48,7 @@ extra palettes from the completed FE experiment.
 │ next / end   │        ├──────────────┬─────────────┤ Chat         │
 │              │        │ Hand         │ Zone dock   │              │
 └──────────────┴────────┴──────────────┴─────────────┴──────────────┘
-                                  floating card preview on hover
+                                  floating card preview on click
 ```
 
 - The 144 px left action rail (120 px below 1100 px wide) keeps room controls
@@ -78,10 +78,10 @@ extra palettes from the completed FE experiment.
   wide-layout preference.
 - The shared stack/reveal tray remains optional. The fixed player and inspector
   columns are removed.
-- Hovering a visible card opens a pointer-adjacent, art-only preview without
-  panel chrome, borders, or a duplicate title. It chooses the left or right
-  side according to available space and never changes the card's upright
-  orientation.
+- Clicking a visible card opens a card-adjacent, art-only preview without
+  panel chrome, borders, or a duplicate title. Hovering alone opens nothing.
+  It chooses the left or right side according to available space and never
+  changes the card's upright orientation.
 - The local zone dock sits to the right of the hand. Each remote seat has an
   independent compact floating zone panel at table-overlay level. All remote
   panels may be open at once, and none reserves space inside a battlefield.
@@ -124,7 +124,7 @@ extra palettes from the completed FE experiment.
   below the name and focus/zone controls. Truncated player names expose their
   complete text on hover, including in compact primary-layout lanes. Short
   secondary lanes use denser overlay controls; card thumbnails still use the
-  full available lane and hovering opens the full-size preview.
+  full available lane and clicking opens the full-size preview.
 - Three- and four-player EDH may switch at any time between the **Overview layout** and a
   **Primary battlefield** layout. The primary battlefield uses the full table
   height and exactly three quarters of its width; the other three battlefields
@@ -137,7 +137,7 @@ extra palettes from the completed FE experiment.
   it from 50% through 125% in five-point steps with the overview and
   primary/ordinary values remembered separately. The percentage button resets
   the active value to automatic, and `Ctrl` + mouse wheel adjusts it directly
-  over the battlefield. Hover previews remain full-size, and no scale value is
+  over the battlefield. Card previews remain full-size, and no scale value is
   sent to the server or written into normalized card positions.
   Actual card dimensions are additionally bounded by their lane's available
   size. A small focus-layout lane never paints a full-size card into the next
@@ -215,11 +215,12 @@ extra palettes from the completed FE experiment.
   status, even when their printings differ. A card stays independent when it
   has counters, is a commander, is owned by another seat, participates in an
   attachment or combat relation, is face down, or has any other permanent
-  category. Each grouped card remains partially exposed for hover, selection,
-  and dragging.
-- Hover does not raise a card above overlapping neighbors. Moving the pointer
-  from the exposed portion of one card to another updates the large preview;
-  a stale exit event from the previous card cannot hide the newer preview.
+  category. Each grouped card remains partially exposed for clicking,
+  selection, and dragging.
+- Clicking does not raise a card above overlapping neighbors. Clicking the
+  exposed portion of one card and then another switches the large preview
+  between them; a stale exit event from the previous card cannot hide the
+  newer preview.
 - **Arrange battlefield** in the empty own-battlefield context menu explicitly
   applies the same type rows and clusters to all current cards and places only
   interchangeable matching lands and creatures together. The client sends
@@ -446,7 +447,7 @@ label available on hover. Move icons retain enough room to render their glyphs.
   a valid zone keeps the normal zone-move behavior.
 - For a spectator in a hand-visible room, the same bottom strip becomes a
   read-only hand viewer. One compact tab per seated player shows the player
-  name and hand count; selecting a tab displays that hand with hover preview
+  name and hand count; selecting a tab displays that hand with click preview
   but no drag, context menu, or action shortcut. In ordinary rooms the strip
   states that hands are hidden instead of presenting an empty local hand.
 - Drag the **own-library top card** into hand to draw one. Left-click does not
@@ -458,7 +459,7 @@ label available on hover. Move icons retain enough room to render their glyphs.
   snapshot replaces it in place with the revealed face for public zones or the
   owner's hand; the placeholder never discloses the next library identity.
 - Table-size thumbnails decode asynchronously on demand and share a bounded
-  memory cache. Full-resolution art remains available to the hover inspector,
+  memory cache. Full-resolution art remains available to the large card preview,
   while ordinary hand, battlefield, shared, graveyard, and exile cards reuse
   the thumbnail. Repairing an image at its existing path changes that file's
   display URL and invalidates its decoded entry, including earlier QML load
@@ -481,7 +482,7 @@ label available on hover. Move icons retain enough room to render their glyphs.
   as public card state. A battlefield card's context menu can switch faces
   later without moving the card.
 - Smooth drag, tap animation, art-first (product juice). Battlefield cards use
-  a compact 80×112 px baseline because the pointer-adjacent preview supplies
+  a compact 80×112 px baseline because the click-opened preview supplies
   the readable detail view. Battlefield drops show a local pending preview
   while the server commits the normalized
   position; visible-zone moves hide the source and preview an own-hand
@@ -602,7 +603,17 @@ retain their original single row and symbol/text sizes.
 
 ## Floating card preview
 
-- Hovering any visible table card shows large art and its name beside that card.
+- Clicking a visible battlefield, hand, shared stack/reveal, attachment
+  overlay, or spectator-hand card shows large art and its name beside that
+  card. Hovering alone never opens the floating preview.
+- Clicking another card switches the preview to it. Moving the pointer away
+  closes the preview; dragging a card, and the double-click that taps or
+  untaps a permanent, never leave a preview open.
+- Zone and library piles have no floating preview, including a revealed
+  library top: hovering them keeps only their existing tooltips. A primary
+  click keeps its pile behavior, such as opening the graveyard, exile, command
+  zone, or opponent zone browser, and never floats a preview above that
+  browser. Revealed and hidden identity rules for pile contents are unchanged.
 - Shared selection/context previews preserve readable nearby placement before
   choosing extra size farther away. Protected actions remain clear; an empty
   nearby area is not discarded merely because a remote area can enlarge art.
@@ -620,7 +631,7 @@ retain their original single row and symbol/text sizes.
   An ordinary public-zone browser retains its 960-unit window cap and
   320-unit/38-percent inspector cap. Multiple printed faces may use the wider
   1120-unit window and 580-unit/52-percent inspector caps.
-- A multi-face hover preview stays open while the pointer is over either its
+- A multi-face preview stays open while the pointer is over either its
   source card or the preview, with a short interval to move between them. The
   preview has no face-switch action. Leaving both closes the preview without
   reserving permanent table width or retaining stale card details.
@@ -685,7 +696,7 @@ compatibility, not full-state reconstruction.
 
 | Client | Server |
 |--------|--------|
-| Render viewer-relative table, zone docks, hover preview, drag juice | Authoritative phase, seats, zones, stack, life |
+| Render viewer-relative table, zone docks, card preview, drag juice | Authoritative phase, seats, zones, stack, life |
 | Local art cache | Persist room state + event log (incl. private events) for TTL |
 | Project what this viewer may see | Fan-out role-appropriate views; keep full state for storage |
 

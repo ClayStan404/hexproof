@@ -452,16 +452,17 @@ Item {
             drag.threshold: Theme.size(5)
             drag.smoothed: false
             preventStealing: true
-            onEntered:
-                root.tableController.presentation.inspectCard(
-                    root.modelData,
-                    battlefieldDragCard)
+            // Inspection is a deliberate click, not a hover. Leaving a card
+            // still closes the preview its click opened.
             onExited:
                 root.tableController.presentation.hideCardPreview(
                     battlefieldDragCard)
             onPressed: function(mouse) {
                 battlefieldDragCard.dragGrabPosition = Qt.point(mouse.x, mouse.y)
                 root.forceActiveFocus(Qt.MouseFocusReason)
+                // A press may become a drag or a tap/untap double-click, so it
+                // closes any open preview. Only the release that completes a
+                // click opens one.
                 root.tableController.presentation.hideCardPreview()
                 if (root.tableController.cardMoveCommands.canDragBattlefieldCard(
                         battlefieldDragCard)) {
@@ -478,6 +479,9 @@ Item {
                      & Qt.ControlModifier)
                     || (mouse.modifiers
                         & Qt.ShiftModifier))
+                root.tableController.presentation.inspectCard(
+                    root.modelData,
+                    battlefieldDragCard)
             }
             onDoubleClicked: {
                 if (root.tableController.canAct

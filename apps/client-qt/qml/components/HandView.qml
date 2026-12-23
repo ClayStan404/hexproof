@@ -510,8 +510,8 @@ Item {
                     // A fast first move must not offset drops from the pointer.
                     drag.smoothed: false
                     preventStealing: true
-                    onEntered: root.tableController.presentation.inspectCard(
-                                   handCard.modelData, handCard)
+                    // A click inspects the card; hovering only matters because
+                    // leaving the card closes the preview.
                     onExited: root.tableController.presentation.hideCardPreview(
                                   handCard)
                     onPressed: function(mouse) {
@@ -524,6 +524,8 @@ Item {
                         root.tableController.activeHandDragCardId =
                             handCard.cardId
                     }
+                    onClicked: root.tableController.presentation.inspectCard(
+                                   handCard.modelData, handCard)
                     onReleased: {
                         if (!root.tableController.canAct)
                             return

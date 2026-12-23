@@ -127,9 +127,7 @@ Item {
         enabled: root.hasSeatData
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onEntered: root.tableController.presentation.inspectCard(
-                       root.topCard, root)
-        onExited: root.tableController.presentation.hideCardPreview(root)
+        // No floating preview: the primary click opens the zone browser.
         onClicked: root.publicZoneBrowserPopup.showZone(
                        root.seatDisplayName, root.seatIndex, root.zoneName)
     }

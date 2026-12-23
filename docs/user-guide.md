@@ -38,7 +38,8 @@ state, not image files.
   returning keeps the room session alive.
 - Confirmation dialogs protect destructive actions such as deleting a deck,
   disbanding a room, and conceding.
-- Hover a visible card to show a large art-only preview beside the pointer.
+- On the manual table, click a visible card to show a large art-only preview
+  beside it; hovering alone does not open the preview.
 - `F11` toggles native full-screen mode.
 - Below 1100 px wide, the main menu and waiting room stack into a single
   column and the table uses narrower rails. The window minimum is 900×620.
@@ -697,7 +698,7 @@ The default table contains:
 - one battlefield per player;
 - the local hand and local zone dock along the bottom;
 - independently draggable remote-zone panels;
-- an art-only hover preview.
+- an art-only card preview opened by clicking a card.
 
 Every battlefield always shows its player's name in the upper-left corner;
 identifying a battlefield never depends on opening its remote-zone panel.
@@ -746,7 +747,7 @@ primary battlefield. Select the active primary-battlefield button again to
 return to the overview. Use `−`/`+` or hold `Ctrl` while scrolling over the
 battlefield to select 50%–125% in 5% steps. The overview and primary/ordinary
 sizes are remembered separately on this client. Select the percentage button
-to restore automatic sizing. Card hover previews stay large.
+to restore automatic sizing. Card previews stay large.
 
 The log records public manual actions. The chat composer sends explicitly
 public messages to everyone at the table; use **Send** or press `Enter`.
@@ -804,15 +805,15 @@ public messages to everyone at the table; use **Send** or press `Enter`.
 
 | Surface | Left click / double-click | Right-click / drag |
 |---|---|---|
-| Battlefield card | Click to select; `Ctrl`/`Shift`-click toggles multi-selection; double-click an own controlled card to tap/untap | Right-click for card actions, including **Attach to…** / **Detach** for owned cards and **Choose target** for controlled cards; drag an owned/controlled card to reposition it or move it to a valid zone |
+| Battlefield card | Click to select and preview; `Ctrl`/`Shift`-click toggles multi-selection; double-click an own controlled card to tap/untap | Right-click for card actions, including **Attach to…** / **Detach** for owned cards and **Choose target** for controlled cards; drag an owned/controlled card to reposition it or move it to a valid zone |
 | Empty own battlefield | Clears ordinary selection when appropriate | Right-click for **Untap all**, **Arrange battlefield**, **Create token**, and **Concede** |
-| Hand card | Hover to preview | Right-click for **Play land…** or exact move actions; drag horizontally across other hand cards to reorder them locally, or drag out to battlefield, public zones, or the shared tray |
+| Hand card | Click to preview | Right-click for **Play land…** or exact move actions; drag horizontally across other hand cards to reorder them locally, or drag out to battlefield, public zones, or the shared tray |
 | Empty hand area | No card action | Right-click for **Reveal hand/Recall hand**, **Discard a random card**, **Discard entire hand…**, and **Mulligan** |
 | Own library | Left click intentionally does not draw | Right-click for library commands; drag the card back to move the unknown top card |
 | Another player's library | Left click does nothing | Open that player's floating zone panel with `▾`, then right-click for consent-gated full search, top-card view, or top-X view |
-| Graveyard, exile, or command pile | Click to browse; hover its visible top card to preview | Drag an eligible top card from your own graveyard/exile; in Duel Commander or Commander, drag either card from the local command-zone art pile; or right-click a card inside the browser |
+| Graveyard, exile, or command pile | Click to browse; the pile itself shows no floating preview | Drag an eligible top card from your own graveyard/exile; in Duel Commander or Commander, drag either card from the local command-zone art pile; or right-click a card inside the browser |
 | Library-search card | Click the row to preview; click its checkbox to select | Right-click the card, or the selected group, for destination actions |
-| Shared stack/reveal card | Stack cards show their owner's player name; click an owned card to show its compact destination buttons; stack cards also expose `◎` **Choose target** | The owner may drag it back to a valid zone |
+| Shared stack/reveal card | Stack cards show their owner's player name; click to preview, and an owned card also shows its compact destination buttons; stack cards also expose `◎` **Choose target** | The owner may drag it back to a valid zone |
 
 New face-up permanents are placed into compact type bands automatically:
 lands flush against their controller's edge, creatures in the middle expanding
@@ -833,10 +834,13 @@ different selected face, tapped state, or token status, is face down, or has
 another card type. Every grouped card keeps an exposed edge for previewing,
 selecting, or dragging it individually.
 
-Hovering a visible card shows the large art preview without reserving table
-space. When battlefield cards partially overlap, move across their visible
-portions to switch the preview between them. Disabled menu items normally mean
-the current player does not own or
+Clicking a visible card shows the large art preview without reserving table
+space; hovering alone does not. When battlefield cards partially overlap, click
+their visible portions to switch the preview between them. The preview closes
+when the pointer leaves the card. Dragging a card or double-clicking to tap or
+untap never opens it. Library and zone piles show no floating preview: click a
+graveyard, exile, or command pile to browse its cards instead. Disabled menu
+items normally mean the current player does not own or
 control that card, the source/destination is not valid, the game is not
 actionable, or the viewer is a spectator.
 
