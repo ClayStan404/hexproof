@@ -1782,6 +1782,19 @@ refresh must not acknowledge an unexecuted action. The barrier is released
 before executing the action so nested human decisions can publish; changed
 native inputs still fail strict response validation.
 
+A mana payment keeps the same ownership while one of its own actions runs.
+From the moment a source activation, source undo or automatic payment is
+accepted until its game callback has finished, only that callback changes the
+payment or scans game state for it. Forge's queued payment refreshes
+revalidate when they run, not when they are queued, and do nothing for a
+payment that is still resolving, finished, released or replaced. A paid payment
+completes while its callback still owns it, so a late refresh cannot pay life,
+clear payment bookkeeping or recalculate static effects alongside completion or
+the cast it releases. An unpaid payment is handed back first and then refreshed
+without another click. Nested fee and color decisions stay answerable,
+cancellation and concession still stop the payment, and a failing callback keeps
+the terminal diagnostic without completing or refreshing it.
+
 Synchronous native name/number menus dispatch concession on their waiting
 callback thread, including the GUI dispatcher. Terminal concession releases
 abandoned callbacks without inventing an answer and publishes Forge's actual

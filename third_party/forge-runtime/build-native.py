@@ -251,7 +251,7 @@ def build(source, output, upstream, *, standalone=False, preserved=None, env=Non
             "NativePriorityRegressionTest", "NativePromptContextRegressionTest", "NativeCardTextRegressionTest",
             "NativeTargetClickRegressionTest",
             "NativePromptPrintingRegressionTest", "NativeTurnAccessRegressionTest",
-            "NativeIdContinuityRegressionTest", "NativePaymentIdRegressionTest",
+            "NativeIdContinuityRegressionTest", "NativePaymentIdRegressionTest", "NativePaymentRefreshRegressionTest",
             "NativePromptWaitRegressionTest")]
         scenarios += [("NativeCallbackRegressionTest", [scenario])
                       for scenario in ("scry", "generic", "damage", "damage_unordered", "damage_single_defender",

@@ -1177,9 +1177,10 @@ index 5932059d5d752a06a1e817a921067a7fac779f34..a5bb20155d86c0190fbf90c709f44102
          return selected;
      }
 diff --git a/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.java b/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.java
+index 7350155fab629d2bb38a71c032599258a2c53c5b..f2a8b13eb7d3aa3bf81c6ed80467f52b611c07ba 100644
 --- a/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.java
 +++ b/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.java
-@@ -12,6 +12,8 @@
+@@ -12,6 +12,8 @@ import forge.game.card.Card;
  import forge.game.card.CardView;
  import forge.game.card.CardCollection;
  import forge.game.mana.ManaCostBeingPaid;
@@ -1188,7 +1189,7 @@ diff --git a/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.ja
  import forge.game.player.PlaySpellAbility;
  import forge.game.player.Player;
  import forge.game.player.PlayerController.FullControlFlag;
-@@ -48,7 +50,10 @@
+@@ -48,7 +50,11 @@ public abstract class InputPayMana extends InputSyncronizedBase {
      private CardCollection autoPayManaSources = null;
      private boolean autoPayManaSourcesKnown = false;
  
@@ -1196,11 +1197,12 @@ diff --git a/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.ja
 +    private volatile boolean locked = false;
 +    // A nested payment can restore this input before the mana ability has
 +    // produced and applied its mana. UI refreshes must not release this guard.
++    // The game callback keeps it until endManaAction, including completion.
 +    private volatile boolean resolvingManaAction = false;
  
      protected InputPayMana(final PlayerControllerHuman controller, final SpellAbility saPaidFor0, final Player player0, final boolean effect) {
          super(controller);
-@@ -119,7 +124,7 @@
+@@ -119,7 +125,7 @@ public abstract class InputPayMana extends InputSyncronizedBase {
          final Collection<SpellAbility> toRemove = Lists.newArrayListWithCapacity(result.size());
          for (final SpellAbility sa : result) {
              sa.setActivatingPlayer(player);
@@ -1209,7 +1211,7 @@ diff --git a/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.ja
                  continue;
              }
              toRemove.add(sa);
-@@ -207,7 +212,7 @@
+@@ -207,7 +213,7 @@ public abstract class InputPayMana extends InputSyncronizedBase {
          return activateManaAbility(card, null);
      }
      protected boolean activateManaAbility(final Card card, SpellAbility chosenAbility) {
@@ -1218,7 +1220,7 @@ diff --git a/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.ja
              System.err.print("Should wait till previous call to playAbility finishes.");
              return false;
          }
-@@ -324,12 +329,21 @@
+@@ -324,12 +330,21 @@ public abstract class InputPayMana extends InputSyncronizedBase {
              }
          }
  
@@ -1240,20 +1242,39 @@ diff --git a/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.ja
              if (PlaySpellAbility.playSpellAbility(getController(), chosen.getActivatingPlayer(), chosen)) {
                  final List<AbilityManaPart> manaAbilities = chosen.getAllManaParts();
                  boolean restrictionsMet = true;
-@@ -350,6 +364,9 @@
+@@ -350,13 +365,105 @@ public abstract class InputPayMana extends InputSyncronizedBase {
                      invalidateAutoPayManaSources();
                  }
              }
+-            // Need to call this to unlock
+-            onStateChanged();
++            endManaAction();
 +            } finally {
 +                resolvingManaAction = false;
 +            }
-             // Need to call this to unlock
-             onStateChanged();
          });
-@@ -357,6 +374,79 @@
+ 
          return true;
      }
  
++    /** Ends the game callback's ownership of this payment. A paid payment
++     *  completes while the callback still owns it, so no queued refresh can
++     *  scan game state or complete alongside it. An unpaid one is released
++     *  first; the refresh queued here revalidates itself when it runs. */
++    private void endManaAction() {
++        if (isAlreadyPaid()) {
++            try {
++                done();
++                stop();
++            } finally {
++                resolvingManaAction = false;
++            }
++        } else {
++            resolvingManaAction = false;
++            onStateChanged();
++        }
++    }
++
 +
 +    /** A source is retractable only when every exact globe is still available
 +     * in this payment or the pool, and Forge permits undoing its native cost. */
@@ -1315,8 +1336,7 @@ diff --git a/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.ja
 +                new ManaRefundService(ability).refundManaPaid();
 +                invalidateAutoPayManaSources();
 +            } finally {
-+                resolvingManaAction = false;
-+                onStateChanged();
++                endManaAction();
 +            }
 +        });
 +        return true;
@@ -1330,7 +1350,7 @@ diff --git a/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.ja
      protected boolean isAlreadyPaid() {
          if (manaCost.isPaid()) {
              bPaid = true;
-@@ -369,18 +459,24 @@
+@@ -369,19 +476,25 @@ public abstract class InputPayMana extends InputSyncronizedBase {
      }
  
      protected void runAsAi(Runnable proc) {
@@ -1350,22 +1370,50 @@ diff --git a/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.ja
              //must run in game thread as certain payment actions can only be automated there
              game.getAction().invoke(() -> {
 -                runAsAi(proc);
+-                onStateChanged();
 +                try {
 +                    runAsAi(proc);
++                    endManaAction();
 +                } finally {
 +                    resolvingManaAction = false;
 +                }
-                 onStateChanged();
              });
          }
-@@ -413,6 +509,7 @@
+     }
+@@ -394,7 +507,16 @@ public abstract class InputPayMana extends InputSyncronizedBase {
+         }
+     }
+ 
++    /** Whether this input may refresh or complete now. A refresh scans game
++     *  state and may pay life, so it needs the same ownership as the callback:
++     *  it is checked when a queued refresh runs, not when it is queued. */
++    private boolean mayRefresh() {
++        return !resolvingManaAction && !isFinished() && isAwaitingInput()
++                && getController().getInputQueue().getInput() == this;
++    }
++
+     protected final void updateMessage() {
++        if (!mayRefresh()) { return; }
+         locked = false;
+         if (activateDelayedCard()) {
+             return;
+@@ -412,13 +534,15 @@ public abstract class InputPayMana extends InputSyncronizedBase {
+ 
      @Override
      public void showMessage() {
-         if (isFinished()) { return; }
+-        if (isFinished()) { return; }
++        if (!mayRefresh()) { return; }
 +        manaCost.beginPaymentUndoTracking();
          getController().pushActionableCards(true);
          updateButtons();
          onStateChanged();
+     }
+ 
+     protected void onStateChanged() {
++        if (!mayRefresh()) { return; }
+         if (isAlreadyPaid()) {
+             done();
+             stop();
 diff --git a/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayManaOfCostPayment.java b/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayManaOfCostPayment.java
 index 73926b484fe4aaf3905348a945d9c67cacc37fe1..3de28a856190d8146b78561db8201ed98f2fe838 100644
 --- a/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayManaOfCostPayment.java
