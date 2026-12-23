@@ -345,7 +345,8 @@ Start one client with no hub running, then:
 
 - Drag one card from A's hand into the narrow shared tray. Both clients show
   the same portrait card and A as owner; A's public hand count drops by one.
-- On B, confirm A's shared card is readable and drives the large hover image,
+- On B, confirm A's shared card is readable and, once clicked, drives the
+  large card image,
   but cannot be dragged or resolved. A can select it and use the compact
   battlefield, graveyard, or hand actions. Dragging it onto the battlefield
   preserves the chosen normalized drop position.
@@ -579,7 +580,7 @@ Start one client with no hub running, then:
   their top card and a lower-edge label/count chip. Publish all seven opponent
   counters and confirm every pip remains visible beside the library. Collapse
   an opponent panel, move a card onto either battlefield, and confirm the panel
-  stays collapsed after the snapshot; then reopen it. Hover visible cards near
+  stays collapsed after the snapshot; then reopen it. Click visible cards near
   both screen edges and confirm the art-only floating preview has no
   surrounding panel or duplicate title,
   flips sides, and does not reserve a fixed inspector column.

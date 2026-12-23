@@ -65,9 +65,6 @@ Item {
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onEntered:
-                    root.tableController.presentation.inspectCard(
-                        overlay.card, overlay)
                 onExited:
                     root.tableController.presentation.hideCardPreview(overlay)
                 onClicked: function(mouse) {
@@ -87,6 +84,8 @@ Item {
                                 overlay.card, overlay.modelData.sourceSeat,
                                 (mouse.modifiers & Qt.ControlModifier)
                                 || (mouse.modifiers & Qt.ShiftModifier))
+                    root.tableController.presentation.inspectCard(
+                                overlay.card, overlay)
                 }
             }
         }

@@ -224,17 +224,8 @@ Surface {
             id: libraryPile
             readonly property var topCard: root.seatData && root.seatData.libraryTopCard
                                             ? root.seatData.libraryTopCard : ({})
-            function refreshTopCardPreview() {
-                if (libraryTopHover.hovered && libraryPile.topCard.name
-                        && !root.tableController.tableModalOpen)
-                    root.tableController.presentation.inspectCard(libraryPile.topCard, libraryPile)
-                else root.tableController.presentation.hideCardPreview(libraryPile)
-            }
-            onTopCardChanged: refreshTopCardPreview()
-            HoverHandler {
-                id: libraryTopHover
-                onHoveredChanged: libraryPile.refreshTopCardPreview()
-            }
+            // The library pile has no floating preview; a revealed top card
+            // stays on the pile itself and is never inspected from here.
             Layout.row: 1
             Layout.column: 0
             Layout.minimumWidth: Theme.size(60)
@@ -454,10 +445,7 @@ Surface {
                          && root.tableController.isCommanderFormat
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onEntered: root.tableController.presentation.inspectCard(
-                               commandPile.topCard, commandPile)
-                onExited: root.tableController.presentation.hideCardPreview(
-                              commandPile)
+                // No floating preview: the primary click opens the zone browser.
                 onClicked: {
                     if (root.hasSeatData) {
                         root.publicZoneBrowserPopup.showZone(

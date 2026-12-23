@@ -195,6 +195,9 @@ Item {
                     id: spectatorHandCard
                     required property var modelData
                     required property int index
+                    // Inspect the plain card, not the model's role object: that
+                    // object dies with the delegate and would null the preview.
+                    required property var cardData
                     objectName: "spectatorHandCard" + index
                     width: root.fittedHandCardWidth
                     height: handList.height
@@ -229,12 +232,13 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
-                        acceptedButtons: Qt.NoButton
+                        acceptedButtons: Qt.LeftButton
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered:
+                        // Read-only: a click only inspects the card.
+                        onClicked:
                             root.tableController.presentation.inspectCard(
-                                spectatorHandCard.modelData,
+                                spectatorHandCard.cardData,
                                 spectatorHandCard)
                         onExited:
                             root.tableController.presentation.hideCardPreview(

@@ -289,11 +289,13 @@ Surface {
                         drag.threshold: Theme.size(5)
                         drag.smoothed: false
                         preventStealing: true
-                        onClicked: root.tableController.sharedZones.selectCard(
-                                       sharedCard.modelData,
-                                       sharedCard.zoneName)
-                        onEntered: root.tableController.presentation.inspectCard(
-                                       sharedCard.modelData, sharedCard)
+                        onClicked: {
+                            root.tableController.sharedZones.selectCard(
+                                        sharedCard.modelData,
+                                        sharedCard.zoneName)
+                            root.tableController.presentation.inspectCard(
+                                        sharedCard.modelData, sharedCard)
+                        }
                         onExited: root.tableController.presentation.hideCardPreview(
                                       sharedCard)
                         onPressed: function(mouse) {
