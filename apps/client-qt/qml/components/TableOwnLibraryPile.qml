@@ -19,18 +19,9 @@ Item {
     readonly property string topImage: topCard.name
         ? root.tableController.presentation.tableCardImageSource(topCard) : ""
 
-    function refreshTopCardPreview() {
-        if (emptyLibraryHover.hovered && root.topCard.name
-                && !root.tableController.tableModalOpen)
-            root.tableController.presentation.inspectCard(root.topCard, root)
-        else root.tableController.presentation.hideCardPreview(root)
-    }
-    onTopCardChanged: refreshTopCardPreview()
-
-    HoverHandler {
-        id: emptyLibraryHover
-        onHoveredChanged: root.refreshTopCardPreview()
-    }
+    // The library pile has no floating preview: a revealed top card stays
+    // readable on the pile itself and hidden tops are never inspected.
+    HoverHandler { id: emptyLibraryHover }
     ToolTip.visible: emptyLibraryHover.hovered
                      && !ownLibraryDrag.drag.active
                      && !root.tableController.tableModalOpen

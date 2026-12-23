@@ -279,19 +279,13 @@ Item {
                 selectedCard = ({})
             })
         }
-        onEntered: root.tableController.presentation.inspectCard(
-                       cardAt(mouseX),
-                       root)
-        onPositionChanged: function(mouse) {
+        // The pile has no floating preview; its primary click opens the
+        // command-zone browser. Position only chooses the card to drag.
+        onPositionChanged: {
             if (drag.active) {
                 completedDrag = true
-            } else {
-                root.tableController.presentation.inspectCard(
-                    cardAt(mouse.x),
-                    root)
             }
         }
-        onExited: root.tableController.presentation.hideCardPreview(root)
         onPressed: function(mouse) {
             completedDrag = false
             selectedCard = Object.assign(

@@ -163,9 +163,7 @@ Item {
                      ? zoneDragCard : null
         drag.threshold: Theme.size(5)
         preventStealing: true
-        onEntered: root.tableController.presentation.inspectCard(
-                       root.topCard, root)
-        onExited: root.tableController.presentation.hideCardPreview(root)
+        // No floating preview: the primary click opens the zone browser.
         onClicked: root.tableController.publicZoneBrowser.showZone(
                        root.tableController.ownSeatData.displayName,
                        root.tableController.roomSession.seatIndex,

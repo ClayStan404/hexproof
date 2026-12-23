@@ -198,7 +198,12 @@ TestCase {
         const card = hand.itemAtIndex(0)
         mouseMove(table, 1, 1)
         mouseMove(card, card.width / 2, card.height / 2)
+        wait(150)
+        verify(!table.presentation.hoverPreviewVisible,
+               "Hovering must not inspect a hand card")
+        mouseClick(card, card.width / 2, card.height / 2, Qt.LeftButton)
         tryCompare(table.presentation, "hoverPreviewVisible", true)
+        compare(table.presentation.inspectedCard.id, table.ownHand[0].id)
         const interaction = findChild(card, "handCardInteraction0")
         verify(interaction !== null)
         verify(interaction.drag.target === null)
@@ -234,6 +239,10 @@ TestCase {
         const originalSeats = JSON.stringify(mockWs.gameSeats)
         mouseMove(table, 1, 1)
         mouseMove(card, card.width / 2, card.height / 2)
+        wait(150)
+        verify(!table.presentation.hoverPreviewVisible,
+               "Hovering must not inspect a hand card")
+        mouseClick(card, card.width / 2, card.height / 2, Qt.LeftButton)
         tryCompare(table.presentation, "hoverPreviewVisible", true)
         compare(table.presentation.inspectedCard.id, physicalCard.id)
         compare(table.presentation.facePreview.viewedName, "Delver of Secrets")
@@ -717,11 +726,11 @@ TestCase {
         mockWs.gameSeats = originalSeats
     }
 
-    function test_stationaryLibraryHoverTracksPublicTop_data() {
+    function test_libraryHoverDoesNotOpenTheFloatingPreview_data() {
         return [{tag: "own-library", seat: 0}, {tag: "opponent-library", seat: 1}]
     }
 
-    function test_stationaryLibraryHoverTracksPublicTop(data) {
+    function test_libraryHoverDoesNotOpenTheFloatingPreview(data) {
         const seats = JSON.parse(JSON.stringify(mockWs.gameSeats))
         seats[data.seat].libraryTopRevealed = true
         seats[data.seat].libraryTopCard = {id: "top-first", name: "Forest", setCode: "M21", collectorNumber: "274"}
@@ -740,22 +749,25 @@ TestCase {
         verify(pile !== null)
         mouseMove(table, 1, 1)
         mouseMove(pile, pile.width / 2, pile.height / 2)
-        tryCompare(table.presentation, "hoverPreviewVisible", true)
-        compare(table.presentation.inspectedCard.name, "Forest")
+        wait(150)
+        verify(!table.presentation.hoverPreviewVisible,
+               "A revealed library top is not inspected by hovering")
 
         const changed = JSON.parse(JSON.stringify(mockWs.gameSeats))
         changed[data.seat].libraryTopCard = {id: "top-next", name: "Island", setCode: "M21", collectorNumber: "265"}
         mockWs.gameSeats = changed
         syncTestGameTable()
-        tryCompare(table.presentation.inspectedCard, "name", "Island")
-        verify(table.presentation.hoverPreviewVisible)
+        wait(150)
+        verify(!table.presentation.hoverPreviewVisible)
 
         const hidden = JSON.parse(JSON.stringify(mockWs.gameSeats))
         hidden[data.seat].libraryTopRevealed = false
         delete hidden[data.seat].libraryTopCard
         mockWs.gameSeats = hidden
         syncTestGameTable()
-        tryCompare(table.presentation, "hoverPreviewVisible", false)
+        wait(150)
+        verify(!table.presentation.hoverPreviewVisible)
+        compare(table.presentation.inspectedCard.name, undefined)
     }
 
     function test_libraryTopRevealMenuTracksAuthoritativeVisibility() {
