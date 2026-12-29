@@ -9,6 +9,21 @@ application changes that use new catalog metadata are included here.
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-29
+
+No 3.4.0 release was published; this version includes every change listed
+under [3.4.0], plus:
+
+### Fixed
+
+- Release packaging verification accepts the current `libz.dll` and the
+  historical `z.dll` as the zlib runtime file of the Windows client package,
+  and still fails when neither is present. The 3.4.0 packaging run stopped at
+  this check, so no release assets were assembled or published. The correction
+  is limited to release tooling: application zlib behavior and the executable,
+  WebP, version, startup, signing, checksum and attestation checks are
+  unchanged, and the corrected check has not yet run on a Windows runner.
+
 ## [3.4.0] - 2026-11-13
 
 ### Added
@@ -1353,7 +1368,8 @@ Follow-up fixes are combined; reverted theme experiments are not included.
   becomes selectable at 90 physical cards, the two-player pack requirement.
 - Draft columns stay usable on shorter windows.
 
-[Unreleased]: https://github.com/ClayStan404/hexproof/compare/v3.4.0...HEAD
+[Unreleased]: https://github.com/ClayStan404/hexproof/compare/v3.4.1...HEAD
+[3.4.1]: https://github.com/ClayStan404/hexproof/compare/v3.4.0...v3.4.1
 [3.4.0]: https://github.com/ClayStan404/hexproof/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/ClayStan404/hexproof/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/ClayStan404/hexproof/compare/v3.1.0...v3.2.0
