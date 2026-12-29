@@ -9,28 +9,6 @@ application changes that use new catalog metadata are included here.
 
 ## [Unreleased]
 
-### Fixed
-
-- Native Forge mana payments no longer refresh their prompt while a mana
-  source's callback is still running or completing. A payment highlight scan
-  can recalculate static effects, for example for a split card in hand. When
-  that scan ran on the game's UI thread at the same moment as the callback,
-  it raised `ConcurrentModificationException` and aborted the game; removing a
-  nested source fee such as Prismite queued the same overlapping refresh.
-  Payment completion now stays exclusive with these refreshes. Cancellation,
-  undo, automatic payment and failure reporting keep their behavior. A
-  real-engine regression covers the overlap, completion, nested fee and stale
-  refresh cases for the crash reported in issue #55.
-- Native Forge priority no longer aborts the game with
-  `NullPointerException` when a spell is on the stack and a permanent filters
-  spells by the zone their controller cast them from, for example The Twelfth
-  Doctor or Quandrix, the Proof. The engine examined a copy of the stack spell
-  as cast from the stack itself, which has no player, and dereferenced that
-  missing player in `wasCastFromYour` and `wasCastFromTheir` restrictions. Such
-  a copy now matches neither owner restriction. A real-engine regression covers
-  both priority windows and the cast-from zone owners for the crash reported in
-  issue #63.
-
 ## [3.4.0] - 2026-11-13
 
 ### Added
@@ -55,6 +33,13 @@ application changes that use new catalog metadata are included here.
   outside this recipe. A usable upstream Limited product supersedes the
   estimate. Card data is updated separately; availability does not establish
   Forge execution support, and existing events retain their locked product.
+- Empty local decks: **New deck** in the deck library creates a named deck in
+  any supported format (Modern by default) and opens the existing editor
+  without importing a list, file or placeholder card. Creation works offline
+  and cancelling saves nothing. Empty and unfinished decks save automatically
+  like imported decks, remain editable after a restart and show save errors in
+  the library and editor; existing format, legality and play-readiness rules
+  still apply.
 
 ### Fixed
 
@@ -64,18 +49,57 @@ application changes that use new catalog metadata are included here.
   refusal followed by legal selection and resolution. Genuine engine exceptions
   and other input-family refusals retain their existing failure behavior. This
   does not establish resolution of the broader crash report in issue #38.
+- Native Forge priority offers the legal casts and land plays from a player's
+  registered sideboard after Wish effects such as Karn, the Great Creator,
+  instead of hiding those choices. Forge still determines timing, eligibility,
+  payment and the number of cards that can be played; sideboard plays are
+  considered only while their owner makes their own decisions, and ordinary
+  opponent and spectator snapshots keep sideboard identities private. A
+  real-engine regression covers casting, canceled and retried payment, a land
+  play, Wish's one-card limit and priority during turn control.
 - Manual-table snapshots reconcile once after typed and scalar state updates;
   reentrant snapshot, clear and sideboard operations preserve update order
   instead of letting older state overwrite newer state.
 - Stable Limited creation/start operations and expected-stage checks reject
   duplicate creation, rerolls and unintended stage advancement. All Set packs
   generate successfully before registration state changes or pools are exposed.
+- Native Forge mana payments no longer refresh their prompt while a mana
+  source's callback is still running or completing. A payment highlight scan
+  can recalculate static effects, for example for a split card in hand. When
+  that scan ran on the game's UI thread at the same moment as the callback,
+  it raised `ConcurrentModificationException` and aborted the game; removing a
+  nested source fee such as Prismite queued the same overlapping refresh.
+  Payment completion now stays exclusive with these refreshes. Cancellation,
+  undo, automatic payment and failure reporting keep their behavior. A
+  real-engine regression covers the overlap, completion, nested fee and stale
+  refresh cases for the crash reported in issue #55.
+- Native Forge priority no longer aborts the game with
+  `NullPointerException` when a spell is on the stack and a permanent filters
+  spells by the zone their controller cast them from, for example The Twelfth
+  Doctor or Quandrix, the Proof. The engine examined a copy of the stack spell
+  as cast from the stack itself, which has no player, and dereferenced that
+  missing player in `wasCastFromYour` and `wasCastFromTheir` restrictions. Such
+  a copy now matches neither owner restriction. A real-engine regression covers
+  both priority windows and the cast-from zone owners for the crash reported in
+  issue #63.
 
 ### Changed
 
 - Consolidate Forge runtime lifecycle ownership while preserving gameplay rules.
 - Release promotion retains the merged fresh-TLS evidence gate. Source notes do
   not attest that this candidate has passed it.
+- Manual-table card previews open on a primary click instead of on hover.
+  Clicking another visible card switches the preview; it closes when the
+  pointer leaves the card, and dragging or double-clicking to tap or untap
+  never leaves it open. Selection, multi-selection, right-click menus and pile
+  identity rules are unchanged. Zone and library piles show no floating
+  preview; a zone pile still opens its browser on click and a library pile only
+  starts a top-card drag. Forge tables, deck editing, Limited and catalog
+  previews are unchanged.
+- The public feedback notice shown in the app names Multica, Claude Code,
+  AIHub, GLM, DeepSeek, MiniMax and Kimi for automated processing, replacing
+  the earlier Multica and OpenAI wording. GitHub publication, retention,
+  closure and removal terms are unchanged.
 
 ### Compatibility
 
@@ -90,16 +114,21 @@ application changes that use new catalog metadata are included here.
   hub. A client-only or server-only upgrade does not bridge this transition;
   source integration does not migrate the live fleet. Finish occupied rooms
   before separately authorized service changes; live migration is not provided.
-- Helper protocol remains 1 and Forge adapter revision remains 34, but the full
-  runtime content identity changes from 3.3.0 for the target-rule fix. Execution,
-  hosting and handover retain exact runtime/helper checks; ordinary players and
-  spectators need no local Forge installation. Optional services are not enabled
-  by this preparation.
+- Helper protocol remains 1 and the pinned base Forge revision is unchanged,
+  but the Forge adapter revision advances from 34 to 36 and the full runtime
+  content identity changes from 3.3.0 for the target-rejection, Wish-sideboard,
+  mana-payment and cast-from zone fixes. Execution, hosting and handover retain
+  exact runtime/helper and artifact checks; ordinary players and spectators
+  need no local Forge installation. Optional services are not enabled by this
+  preparation.
 - Supported platform targets remain unchanged. Final frozen-source verification,
   first-v3 artifact/legacy rejection checks, package qualification and fleet/update
   readiness remain separate release steps. Existing Linux native scenarios do
   not establish Windows/macOS, Qt 6.5, complete Swiss-event or report-wide Forge
-  coverage; issue #38 awaits the original card/ability and click sequence. See
+  coverage; click inspection was not checked on the actual desktop display or
+  with OS-level input, and the original Windows games reported for the
+  mana-payment and cast-from zone crashes were not replayed. Issue #38 awaits
+  the original card/ability and click sequence. See
   [the bilingual notes](packaging/release-notes/3.4.0.md) for details.
 
 ## [3.3.0] - 2026-11-01
