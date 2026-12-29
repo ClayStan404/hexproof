@@ -25,9 +25,10 @@ def workflow_job(name):
                      WORKFLOW.read_text(), re.MULTILINE | re.DOTALL)[1]
 
 
-def workflow_step(name):
+def workflow_step(name, job=None):
+    source = WORKFLOW.read_text() if job is None else workflow_job(job)
     return re.search(rf"^      - name: {re.escape(name)}\n(.*?)(?=^      - |^  [a-z]|\Z)",
-                     WORKFLOW.read_text(), re.MULTILINE | re.DOTALL)[1]
+                     source, re.MULTILINE | re.DOTALL)[1]
 
 
 def workflow_script(name):
@@ -148,10 +149,26 @@ sys.exit(int(os.environ["STATUS_TEST_EXIT"]))
         self.assertIn("startup smoke test", macos)
         self.assertIn("- name: Verify packaged server", workflow_job("server"))
         self.assertIn('"$connector" -version', workflow_job("server"))
+        windows = workflow_step("Verify packaged client", "client-windows")
+        zlib_gate = 'throw "Packaged zlib runtime was not found."'
+        self.assertIn(zlib_gate, windows)
+        self.assertRegex(windows, rf'if \(-not [^\n]*\) \{{\n\s+{re.escape(zlib_gate)}\n\s+\}}')
+        self.assertNotRegex(windows, r"(?m)^        (?:if|continue-on-error):")
+        self.assertLess(windows.index("did not report the expected version"),
+                        windows.index(zlib_gate))
+        self.assertLess(windows.index(zlib_gate), windows.index("startup smoke test"))
         attest = workflow_step("Attest release assets")
         self.assertIn("if: needs.prepare.outputs.publish == 'true'", attest)
         self.assertIn("uses: actions/attest@", attest)
         self.assertIn("subject-path: release-assets/*", attest)
+
+    def test_windows_zlib_runtime_gate_accepts_current_and_legacy_vcpkg_names(self):
+        step = workflow_step("Verify packaged client", "client-windows")
+        gate = step[:step.index('throw "Packaged zlib runtime was not found."')]
+        candidates = re.search(r"@\(([^)]*)\)", gate)
+        self.assertIsNotNone(candidates, "the zlib gate must look for several runtime names")
+        self.assertEqual(set(re.findall(r'"([^"]+)"', candidates[1])), {"libz.dll", "z.dll"})
+        self.assertRegex(gate, r'Join-Path \$root "bin/[^"]*\$_"')
 
     def prepare_assembly_inputs(self):
         tools = self.root / "tools"

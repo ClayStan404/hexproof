@@ -312,8 +312,13 @@ jobs:
               -not $versionOutput.Contains($env:HEXPROOF_VERSION)) {
               throw "Packaged executable did not report the expected version."
           }
-          $zlibRuntime = Join-Path $root "bin/z.dll"
-          if (-not (Test-Path $zlibRuntime)) {
+          # vcpkg's zlib port installs the MSVC runtime as libz.dll since zlib
+          # 1.4 and installed it as z.dll before; either must sit in bin.
+          $zlibRuntime = @("libz.dll", "z.dll") |
+              ForEach-Object { Join-Path $root "bin/$_" } |
+              Where-Object { Test-Path $_ } |
+              Select-Object -First 1
+          if (-not $zlibRuntime) {
               throw "Packaged zlib runtime was not found."
           }
           $env:APPDATA = Join-Path $env:RUNNER_TEMP "hexproof-appdata"
