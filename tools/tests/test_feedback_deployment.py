@@ -124,7 +124,9 @@ class FeedbackDeploymentTests(unittest.TestCase):
                    "HEXPROOF_FEEDBACK_TEST_HEAD_SHA": "c" * 40},
                   {**component, "HEXPROOF_FEEDBACK_HEAD_SHA": "not-a-commit"},
                   {**component, "HEXPROOF_FEEDBACK_EXPECTED_SHA256": "b" * 63},
-                  {**component, "HEXPROOF_FEEDBACK_RUN_ID": "0"}]
+                  {**component, "HEXPROOF_FEEDBACK_RUN_ID": "0"},
+                  {**component, "HEXPROOF_FEEDBACK_ALLOW_CONFIG_UPDATE": "2"},
+                  {"HEXPROOF_FEEDBACK_ALLOW_CONFIG_UPDATE": "1"}]
         clean = {name: value for name, value in os.environ.items() if not name.startswith("HEXPROOF_")}
         for fields in cases:
             with self.subTest(fields=fields):
@@ -153,6 +155,12 @@ class FeedbackDeploymentTests(unittest.TestCase):
             for flag, value in (("--component-run-id", "123"), ("--component-artifact-id", "456"),
                                 ("--component-head-sha", "a" * 40), ("--expected-receiver-sha", "b" * 64)):
                 self.assertEqual(args[args.index(flag) + 1], value)
+            self.assertNotIn("--allow-config-update", args)
+            environment["HEXPROOF_FEEDBACK_ALLOW_CONFIG_UPDATE"] = "1"
+            result = subprocess.run(["bash", str(ROOT / "deploy/deploy-release-server.sh")],
+                                    env=environment, capture_output=True, text=True, timeout=5)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("--allow-config-update", json.loads(result.stdout))
 
     def actions_fixture(self, base):
         version, run_id, artifact_id, head = "3.1.0", 123, 456, "a" * 40
@@ -482,8 +490,8 @@ class FeedbackDeploymentTests(unittest.TestCase):
         return managed, config, stage
 
     def simulated_install(self, managed, stage, *, fail_activation=False, fail_validation=False, test_initial=False,
-                          component_update=False, fail_installed_validation=False, prepare_hook=None,
-                          start_hook=None, expected_error=None):
+                          component_update=False, allow_config_update=False, fail_installed_validation=False,
+                          prepare_hook=None, start_hook=None, expected_error=None):
         calls = []
         checked = []
         starts = 0
@@ -533,9 +541,9 @@ class FeedbackDeploymentTests(unittest.TestCase):
             failure = expected_error or (subprocess.CalledProcessError if fail_activation or fail_validation or fail_installed_validation else None)
             if failure:
                 with self.assertRaises(failure):
-                    INSTALL.local_install(stage, "2.5.0", test_initial, component_update)
+                    INSTALL.local_install(stage, "2.5.0", test_initial, component_update, allow_config_update)
             else:
-                INSTALL.local_install(stage, "2.5.0", test_initial, component_update)
+                INSTALL.local_install(stage, "2.5.0", test_initial, component_update, allow_config_update)
                 if component_update:
                     running.assert_called_once_with(INSTALL.digest(stage / "hexproof-feedback"))
         return calls, checked, output.getvalue()
@@ -579,6 +587,35 @@ class FeedbackDeploymentTests(unittest.TestCase):
                              ["stop", "start"])
             self.assertTrue(all(INSTALL.SERVICE in call for call in calls if call[0] == "systemctl"))
             self.assertEqual((managed["PUBLIC_DATA"] / "record.json").read_text(), '{"publicationState":"published"}')
+
+    def test_component_update_with_explicit_config_update_changes_config_and_rolls_back(self):
+        with tempfile.TemporaryDirectory() as directory:
+            managed, config, stage, provenance = self.component_fixture(Path(directory))
+            changed = dict(config)
+            changed["public"] = dict(config["public"], noticeRevision="fixture-v2")
+            (stage / "config.json").write_text(json.dumps(changed))
+            self.refresh_stage_manifest(stage)
+            calls, _, output = self.simulated_install(managed, stage, component_update=True, allow_config_update=True)
+            self.assertEqual(json.loads(managed["CONFIG"].read_text()), changed)
+            self.assertEqual(INSTALL.digest(managed["BINARY"]), provenance["receiverSha256"])
+            self.assertTrue(json.loads(output)["configurationUpdated"])
+            self.assertIn(("systemctl", "stop", INSTALL.SERVICE), calls)
+            self.assertIn(("systemctl", "start", INSTALL.SERVICE), calls)
+        with tempfile.TemporaryDirectory() as directory:
+            managed, config, stage, provenance = self.component_fixture(Path(directory))
+            old_config = managed["CONFIG"].read_bytes()
+            old_binary = managed["BINARY"].read_bytes()
+            changed = dict(config)
+            changed["public"] = dict(config["public"], noticeRevision="fixture-v2")
+            (stage / "config.json").write_text(json.dumps(changed))
+            self.refresh_stage_manifest(stage)
+            self.simulated_install(managed, stage, component_update=True, allow_config_update=True,
+                                   fail_activation=True)
+            self.assertEqual(managed["CONFIG"].read_bytes(), old_config)
+            self.assertEqual(managed["BINARY"].read_bytes(), old_binary)
+            self.assertFalse(managed["COMPONENT_PROVENANCE"].exists())
+        with self.assertRaisesRegex(ValueError, "component update mode"):
+            INSTALL.local_install(Path("/nonexistent"), "2.5.0", allow_config_update=True)
 
     def test_component_update_rejects_stale_binary_configuration_and_credentials_before_stop(self):
         for changed in ("BINARY", "CONFIG", "UNIT", "GITHUB_TOKEN", "MULTICA_WEBHOOK"):

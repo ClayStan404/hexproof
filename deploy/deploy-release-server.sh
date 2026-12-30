@@ -54,6 +54,7 @@ Environment overrides:
   HEXPROOF_FEEDBACK_ARTIFACT_ID=456        Exact feedback component artifact ID
   HEXPROOF_FEEDBACK_HEAD_SHA=<40 hex>      Exact reviewed public master source
   HEXPROOF_FEEDBACK_EXPECTED_SHA256=<64 hex> Installed receiver binary baseline
+  HEXPROOF_FEEDBACK_ALLOW_CONFIG_UPDATE=1  Feedback component update: explicitly allow configuration change
 
 Targets and defaults come from operator-owned JSON (see deploy/home/README.md).
 Set HEXPROOF_DEPLOYMENT_TARGETS_FILE / HEXPROOF_NODES_FILE to override their paths.
@@ -153,6 +154,17 @@ case "${HEXPROOF_COMPONENT:-game}" in
                             --component-head-sha "${HEXPROOF_FEEDBACK_HEAD_SHA}"
                             --expected-receiver-sha "${HEXPROOF_FEEDBACK_EXPECTED_SHA256}")
         fi
+        case "${HEXPROOF_FEEDBACK_ALLOW_CONFIG_UPDATE:-0}" in
+            0) ;;
+            1)
+                if [[ -z "${HEXPROOF_FEEDBACK_RUN_ID:-}${HEXPROOF_FEEDBACK_ARTIFACT_ID:-}${HEXPROOF_FEEDBACK_HEAD_SHA:-}${HEXPROOF_FEEDBACK_EXPECTED_SHA256:-}" ]]; then
+                    printf 'Feedback configuration update requires explicit component update identities.\n' >&2
+                    exit 2
+                fi
+                feedback_args+=(--allow-config-update)
+                ;;
+            *) printf 'Feedback HEXPROOF_FEEDBACK_ALLOW_CONFIG_UPDATE must be 0 or 1.\n' >&2; exit 2 ;;
+        esac
         if [[ "${install_monitoring}" != 0 || -n "${HEXPROOF_HOME_INPUTS:-}" ||
               "${HEXPROOF_ALLOW_ACTIVE_ROOMS:-0}" != 0 ]]; then
             printf 'Game/home deployment options do not apply to the feedback component.\n' >&2
@@ -161,7 +173,7 @@ case "${HEXPROOF_COMPONENT:-game}" in
         exec python3 "${script_dir}/feedback/install.py" "${feedback_args[@]}"
         ;;
     game)
-        if [[ -n "${HEXPROOF_FEEDBACK_INPUTS:-}${HEXPROOF_FEEDBACK_TEST_RUN_ID:-}${HEXPROOF_FEEDBACK_TEST_ARTIFACT_ID:-}${HEXPROOF_FEEDBACK_TEST_HEAD_SHA:-}${HEXPROOF_FEEDBACK_TEST_ARCHIVE:-}${HEXPROOF_FEEDBACK_RUN_ID:-}${HEXPROOF_FEEDBACK_ARTIFACT_ID:-}${HEXPROOF_FEEDBACK_HEAD_SHA:-}${HEXPROOF_FEEDBACK_EXPECTED_SHA256:-}" ]]; then
+        if [[ -n "${HEXPROOF_FEEDBACK_INPUTS:-}${HEXPROOF_FEEDBACK_TEST_RUN_ID:-}${HEXPROOF_FEEDBACK_TEST_ARTIFACT_ID:-}${HEXPROOF_FEEDBACK_TEST_HEAD_SHA:-}${HEXPROOF_FEEDBACK_TEST_ARCHIVE:-}${HEXPROOF_FEEDBACK_RUN_ID:-}${HEXPROOF_FEEDBACK_ARTIFACT_ID:-}${HEXPROOF_FEEDBACK_HEAD_SHA:-}${HEXPROOF_FEEDBACK_EXPECTED_SHA256:-}${HEXPROOF_FEEDBACK_ALLOW_CONFIG_UPDATE:-}" ]]; then
             printf 'Feedback inputs require HEXPROOF_COMPONENT=feedback.\n' >&2
             exit 2
         fi

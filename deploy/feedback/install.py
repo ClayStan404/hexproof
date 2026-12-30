@@ -389,7 +389,7 @@ def atomic_write(path, content, mode, uid=0, gid=0):
         os.close(descriptor)
 
 
-def update_baseline(stage, config, credentials, provenance):
+def update_baseline(stage, config, credentials, provenance, allow_config_update=False):
     """An update cannot silently change deployment configuration or credentials."""
     if (not isinstance(provenance, dict) or provenance.get("mode") != "actions-feedback-update"
             or provenance.get("componentAttested") is not True
@@ -406,8 +406,10 @@ def update_baseline(stage, config, credentials, provenance):
         baseline[str(path)] = [digest(path), stat.S_IMODE(info.st_mode), info.st_uid, info.st_gid]
     if baseline[str(BINARY)][0] != provenance["expectedReceiverSha256"]:
         raise ValueError("Installed receiver differs from the explicitly selected baseline")
-    if load_json(CONFIG.read_bytes()) != config or UNIT.read_bytes() != (stage / "hexproof-feedback.service").read_bytes():
-        raise ValueError("Binary-only update cannot change installed configuration or unit")
+    if UNIT.read_bytes() != (stage / "hexproof-feedback.service").read_bytes():
+        raise ValueError("Binary-only update cannot change installed unit")
+    if not allow_config_update and load_json(CONFIG.read_bytes()) != config:
+        raise ValueError("Binary-only update cannot change installed configuration")
     if any(path.read_bytes() != (stage / name).read_bytes() for name, path in credentials.items()):
         raise ValueError("Binary-only update cannot change installed credentials")
     return baseline
@@ -444,7 +446,9 @@ def verify_running_component(checksum):
         raise ValueError("Running feedback process does not match the verified component")
 
 
-def local_install(stage, version, test_initial=False, component_update=False):
+def local_install(stage, version, test_initial=False, component_update=False, allow_config_update=False):
+    if allow_config_update and not component_update:
+        raise ValueError("Configuration updates require component update mode")
     if os.geteuid() != 0:
         raise ValueError("Feedback installation requires the explicit owner's privileged invocation")
     manifest = load_json((stage / "manifest.json").read_text())
@@ -482,7 +486,7 @@ def local_install(stage, version, test_initial=False, component_update=False):
     if component_update:
         if test_initial or not isinstance(component, dict) or component.get("version") != version:
             raise ValueError("Invalid component update mode or version")
-        baseline = update_baseline(stage, config, credentials, component)
+        baseline = update_baseline(stage, config, credentials, component, allow_config_update)
     # Validate before modifying the current installation. A credential path in
     # this temporary copy points at the supplied private staged file.
     check_config = json.loads(json.dumps(config))
@@ -543,6 +547,8 @@ def local_install(stage, version, test_initial=False, component_update=False):
     if component_update:
         replacements = {BINARY: (candidate.read_bytes(), *baseline[str(BINARY)][1:]),
                         COMPONENT_PROVENANCE: ((stage / "component-provenance.json").read_bytes(), 0o600, 0, 0)}
+        if allow_config_update:
+            replacements[CONFIG] = ((stage / "config.json").read_bytes(), *baseline[str(CONFIG)][1:])
     previous = {}
     for index, path in enumerate(replacements):
         if path.is_symlink():
@@ -565,7 +571,7 @@ def local_install(stage, version, test_initial=False, component_update=False):
     atomic_write(backup / "manifest.json", json.dumps(backup_manifest, indent=2).encode() + b"\n", 0o600)
     stopped_revision = None
     candidate_started = False
-    if component_update and update_baseline(stage, config, credentials, component) != baseline:
+    if component_update and update_baseline(stage, config, credentials, component, allow_config_update) != baseline:
         raise ValueError("Installed feedback files changed during preparation")
     try:
         if was_active:
@@ -603,13 +609,16 @@ def local_install(stage, version, test_initial=False, component_update=False):
             updated = dict(component, expectedReceiverSha256=component["receiverSha256"])
             expected_baseline = dict(baseline)
             expected_baseline[str(BINARY)] = [component["receiverSha256"], *baseline[str(BINARY)][1:]]
-            if update_baseline(stage, config, credentials, updated) != expected_baseline:
+            if allow_config_update:
+                expected_baseline[str(CONFIG)] = [digest(stage / "config.json"), *baseline[str(CONFIG)][1:]]
+            if update_baseline(stage, config, credentials, updated, allow_config_update) != expected_baseline:
                 raise ValueError("Feedback configuration or credentials changed during activation")
         print(json.dumps({"version": version, "service": SERVICE, "backup": str(backup), "ready": True,
                           "configurationSchema": config["schemaVersion"],
                           "publicConfigured": config.get("public") is not None,
                           "multicaConfigured": config.get("multica") is not None,
                           "testBuild": test_initial, "componentUpdate": component_update,
+                          "configurationUpdated": allow_config_update,
                           "sourceCommit": component["headSha"] if component else None,
                           "receiverSha256": digest(BINARY)}))
     except BaseException:
@@ -636,7 +645,8 @@ def local_install(stage, version, test_initial=False, component_update=False):
 
 def deploy(target, version, input_path, repo, allow_draft, verify_only,
            test_run_id=None, test_artifact_id=None, test_head_sha=None, test_archive=None,
-           component_run_id=None, component_artifact_id=None, component_head_sha=None, expected_receiver_sha=None):
+           component_run_id=None, component_artifact_id=None, component_head_sha=None, expected_receiver_sha=None,
+           allow_config_update=False):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", target):
         raise ValueError("Use an explicit existing SSH alias")
     config, _, credentials, arch = inputs(input_path, target)
@@ -723,6 +733,8 @@ def deploy(target, version, input_path, repo, allow_draft, verify_only,
             install_args = ["--test-initial-install"] if test_provenance is not None else []
             if component_provenance is not None:
                 install_args = ["--component-update"]
+                if allow_config_update:
+                    install_args.append("--allow-config-update")
             output = ssh(target, "sudo", "-n", "python3", remote + "/install.py",
                          "--local", "--stage", remote, "--version", version, *install_args)
             result = json.loads(output)
@@ -750,6 +762,7 @@ def main():
     parser.add_argument("--component-head-sha")
     parser.add_argument("--expected-receiver-sha")
     parser.add_argument("--component-update", action="store_true")
+    parser.add_argument("--allow-config-update", action="store_true")
     parser.add_argument("--local", action="store_true")
     parser.add_argument("--stage", type=Path)
     args = parser.parse_args()
@@ -759,6 +772,8 @@ def main():
                                                  args.test_head_sha, args.test_archive))
     component = any(value is not None for value in (args.component_run_id, args.component_artifact_id,
                                                    args.component_head_sha, args.expected_receiver_sha))
+    if args.allow_config_update and not (component or args.component_update):
+        parser.error("Configuration updates require component update mode")
     if component and (not args.component_run_id or args.component_run_id < 1
                       or not args.component_artifact_id or args.component_artifact_id < 1
                       or not re.fullmatch(r"[0-9a-f]{40}", args.component_head_sha or "")
@@ -776,12 +791,12 @@ def main():
     if args.component_update and (not args.local or args.test_initial_install):
         parser.error("Component update is an exclusive internal target-host operation")
     if args.local and args.stage:
-        local_install(args.stage.resolve(strict=True), args.version, args.test_initial_install, args.component_update)
+        local_install(args.stage.resolve(strict=True), args.version, args.test_initial_install, args.component_update, args.allow_config_update)
     elif args.target and args.inputs:
         deploy(args.target, args.version, args.inputs.absolute(), args.repo,
                args.allow_draft, args.verify_only, args.test_run_id, args.test_artifact_id,
                args.test_head_sha, args.test_archive, args.component_run_id, args.component_artifact_id,
-               args.component_head_sha, args.expected_receiver_sha)
+               args.component_head_sha, args.expected_receiver_sha, args.allow_config_update)
     else:
         parser.error("Use deploy/deploy-release-server.sh with explicit feedback inputs")
 
