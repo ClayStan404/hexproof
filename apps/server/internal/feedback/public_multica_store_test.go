@@ -96,6 +96,54 @@ func TestMulticaStorePolicyBeforeExport(t *testing.T) {
 	}
 }
 
+func TestMulticaStoreExplicitLegacyProviderPolicies(t *testing.T) {
+	legacy := "multica-legacy-v1"
+	s, _ := publicStoreTest(t)
+	sub := multicaSubmission(t, legacy)
+	id := sub.Manifest.SubmissionID
+	finishRoot(t, s, sub)
+	if _, err := s.ExportMulticaCase(id, bridgeTestBinding, multicaTestPolicy); !errors.Is(err, ErrInvalid) {
+		t.Fatal("legacy policy exported without explicit configuration", err)
+	}
+	if ids, err := s.ListMulticaCandidates(bridgeTestBinding, multicaTestPolicy, 1); err != nil || len(ids) != 0 {
+		t.Fatal("legacy candidate listed without explicit configuration", ids, err)
+	}
+	if ids, err := s.ListMulticaCandidates(bridgeTestBinding, multicaTestPolicy, 1, legacy); err != nil || len(ids) != 1 || ids[0] != id {
+		t.Fatal("explicit legacy candidate missing", ids, err)
+	}
+	if _, err := s.ExportMulticaCase(id, bridgeTestBinding, multicaTestPolicy, legacy); err != nil {
+		t.Fatal("explicit legacy export failed", err)
+	}
+	if _, err := s.PrepareMulticaDelivery(id, bridgeTestBinding, multicaTestPolicy, legacy); err != nil {
+		t.Fatal("explicit legacy delivery failed", err)
+	}
+	for _, invalid := range [][]string{{"none-v1"}, {"bad policy"}, {multicaTestPolicy}, {legacy, legacy}} {
+		if _, err := s.ExportMulticaCase(id, bridgeTestBinding, multicaTestPolicy, invalid...); !errors.Is(err, ErrInvalid) {
+			t.Fatal("invalid legacy policy accepted", invalid, err)
+		}
+	}
+
+	s, _ = publicStoreTest(t)
+	sub = multicaSubmission(t, legacy)
+	id = sub.Manifest.SubmissionID
+	finishRoot(t, s, sub)
+	reply := replyFixture(t, sub, replyTestID)
+	reply.Manifest.Disclosure.ProviderPolicyRevision = multicaTestPolicy
+	reply.ManifestBytes, _ = json.Marshal(reply.Manifest)
+	reply.Digest = PublicReplyDigest(reply.ManifestBytes)
+	if _, _, err := s.AcceptReply(id, testSecret, reply); err != nil {
+		t.Fatal(err)
+	}
+	finishChild(t, s, replyTestID)
+	if _, err := s.ExportMulticaCase(id, bridgeTestBinding, multicaTestPolicy); !errors.Is(err, ErrInvalid) {
+		t.Fatal("mixed historical policy exported without explicit configuration", err)
+	}
+	snap, err := s.ExportMulticaCase(id, bridgeTestBinding, multicaTestPolicy, legacy)
+	if err != nil || len(snap.Contributions) != 2 {
+		t.Fatal("explicit legacy mixed-policy export failed", snap, err)
+	}
+}
+
 func TestMulticaStoreUnpublishedCaseDoesNotDispatchOrPin(t *testing.T) {
 	s, _ := publicStoreTest(t)
 	sub := multicaSubmission(t, "none-v1")

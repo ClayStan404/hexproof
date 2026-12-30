@@ -21,12 +21,15 @@ import (
 // MulticaConfig selects an existing native webhook. It creates no platform
 // resources and never enables a scheduler or an AI runtime.
 type MulticaConfig struct {
-	WebhookFile            string `json:"webhookFile"`
-	WorkspaceID            string `json:"workspaceId"`
-	AutopilotID            string `json:"autopilotId"`
-	ProviderPolicyRevision string `json:"providerPolicyRevision"`
-	Socket                 string `json:"socket"`
+	WebhookFile            string   `json:"webhookFile"`
+	WorkspaceID            string   `json:"workspaceId"`
+	AutopilotID            string   `json:"autopilotId"`
+	ProviderPolicyRevision string   `json:"providerPolicyRevision"`
+	LegacyProviderPolicies []string `json:"legacyProviderPolicies,omitempty"`
+	Socket                 string   `json:"socket"`
 }
+
+const maxLegacyProviderPolicies = 8
 
 var multicaUUIDPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 var multicaWebhookTokenPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{16,256}$`)
@@ -36,8 +39,18 @@ func multicaUUID(value string) bool {
 }
 
 func (c MulticaConfig) Validate() error {
-	if !filepath.IsAbs(c.WebhookFile) || !filepath.IsAbs(c.Socket) || len(c.Socket) > 100 || strings.ContainsRune(c.WebhookFile+c.Socket, '\x00') || !multicaUUID(c.WorkspaceID) || !multicaUUID(c.AutopilotID) || !publicRevisionPattern.MatchString(c.ProviderPolicyRevision) || c.ProviderPolicyRevision == "none-v1" {
+	if !filepath.IsAbs(c.WebhookFile) || !filepath.IsAbs(c.Socket) || len(c.Socket) > 100 || strings.ContainsRune(c.WebhookFile+c.Socket, '\x00') || !multicaUUID(c.WorkspaceID) || !multicaUUID(c.AutopilotID) || !validMulticaPolicy(c.ProviderPolicyRevision) || len(c.LegacyProviderPolicies) > maxLegacyProviderPolicies {
 		return fmt.Errorf("invalid Multica configuration")
+	}
+	seen := map[string]struct{}{c.ProviderPolicyRevision: {}}
+	for _, policy := range c.LegacyProviderPolicies {
+		if !validMulticaPolicy(policy) || policy == c.ProviderPolicyRevision {
+			return fmt.Errorf("invalid Multica legacy provider policy")
+		}
+		if _, duplicate := seen[policy]; duplicate {
+			return fmt.Errorf("duplicate Multica legacy provider policy")
+		}
+		seen[policy] = struct{}{}
 	}
 	return nil
 }

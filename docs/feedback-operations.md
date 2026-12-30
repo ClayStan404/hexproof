@@ -103,11 +103,15 @@ development team does not expand feedback consent by itself.
 
 Historical contributions recorded under notice `hexproof-public-20261024-v2` and
 provider policy `hexproof-test-openai-multica-20261023-v1` retain their original
-OpenAI-only processing permission. That policy authorizes only approved OpenAI
-agents; the current Claude-hosted team is not an approved OpenAI route, so
-historical contributions remain waiting and must not be read or delegated to it.
-A different provider-policy identifier prevents old cases from being exported
-even if its display name looked equivalent.
+immutable notice and provider-policy identifier. New submissions must match the
+current notice and policy. An operator may explicitly list an owner-authorized
+historical policy revision in receiver `multica.legacyProviderPolicies` to
+continue native processing of already-published cases under the current approved
+route; do not list a revision unless that authorization is recorded. The list
+does not rewrite historical disclosures, broaden recorded consent, or accept an
+old notice/policy for new submissions. Without that explicit listing, a
+different provider-policy identifier prevents old cases from being exported even
+if its display name looked equivalent.
 
 Provider-list changes must name the actual processing services, including
 intermediary coding-tool services where applicable, and use a new policy revision
@@ -125,8 +129,9 @@ For a provider-policy change, update the client build configuration, receiver
 Preserve repository and actor identities, token references, both
 stores, sockets, native workspace/Autopilot IDs and the webhook credential.
 The native binding includes the webhook destination, so a routine launch must
-not rotate it. A different provider-policy identifier would prevent old cases
-from being exported even if its display name looked equivalent.
+not rotate it. A different provider-policy identifier prevents old cases from
+being exported unless that historical revision is explicitly listed in
+`multica.legacyProviderPolicies`.
 
 Before switching the notice, inspect the outbox and finish any pending,
 uncertain or stalled issue/reply publication under the old notice. The publisher

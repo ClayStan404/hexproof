@@ -112,7 +112,7 @@ func run() error {
 	var native *http.Server
 	var nativeListener net.Listener
 	if multica != nil {
-		native, nativeListener, err = feedback.StartMulticaNative(c.Multica.Socket, publicStore, multica.Binding(), c.Multica.ProviderPolicyRevision)
+		native, nativeListener, err = feedback.StartMulticaNative(c.Multica.Socket, publicStore, multica.Binding(), c.Multica.ProviderPolicyRevision, c.Multica.LegacyProviderPolicies...)
 		if err != nil {
 			return fmt.Errorf("native feedback listener unavailable")
 		}
@@ -138,7 +138,7 @@ func run() error {
 			workers.Add(1)
 			go func() {
 				defer workers.Done()
-				feedback.RunMulticaOutbox(workerCtx, publicStore, multica, c.Multica.ProviderPolicyRevision)
+				feedback.RunMulticaOutbox(workerCtx, publicStore, multica, c.Multica.ProviderPolicyRevision, c.Multica.LegacyProviderPolicies...)
 			}()
 		}
 		workers.Wait()

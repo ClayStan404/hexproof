@@ -22,11 +22,11 @@ type multicaSender interface {
 
 // RunMulticaOutbox transports metadata notifications. Multica owns scheduling,
 // task creation, delegation and execution; this worker never runs a model.
-func RunMulticaOutbox(ctx context.Context, store *PublicStore, sender multicaSender, policy string) {
+func RunMulticaOutbox(ctx context.Context, store *PublicStore, sender multicaSender, policy string, legacy ...string) {
 	ticker := time.NewTicker(15 * time.Second)
 	defer ticker.Stop()
 	for {
-		deliverMulticaEvents(ctx, store, sender, policy)
+		deliverMulticaEvents(ctx, store, sender, policy, legacy...)
 		select {
 		case <-ctx.Done():
 			return
@@ -35,9 +35,9 @@ func RunMulticaOutbox(ctx context.Context, store *PublicStore, sender multicaSen
 	}
 }
 
-func deliverMulticaEvents(ctx context.Context, store *PublicStore, sender multicaSender, policy string) {
+func deliverMulticaEvents(ctx context.Context, store *PublicStore, sender multicaSender, policy string, legacy ...string) {
 	binding := sender.Binding()
-	ids, err := store.ListMulticaCandidates(binding, policy, 0)
+	ids, err := store.ListMulticaCandidates(binding, policy, 0, legacy...)
 	if err != nil {
 		return
 	}
@@ -46,7 +46,7 @@ func deliverMulticaEvents(ctx context.Context, store *PublicStore, sender multic
 		if ctx.Err() != nil || sent >= 16 {
 			return
 		}
-		delivery, err := store.PrepareMulticaDelivery(id, binding, policy)
+		delivery, err := store.PrepareMulticaDelivery(id, binding, policy, legacy...)
 		if err != nil {
 			reason := "multica_input_unavailable"
 			if errors.Is(err, ErrConflict) {
@@ -95,7 +95,7 @@ type MulticaNativeResult struct {
 	Projection *ProjectionReceipt `json:"projection,omitempty"`
 }
 
-func multicaNativeHandler(store *PublicStore, binding, policy string) http.Handler {
+func multicaNativeHandler(store *PublicStore, binding, policy string, legacy ...string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if r.Method != "POST" || r.URL.Path != "/public-native" || r.URL.RawQuery != "" {
@@ -110,7 +110,7 @@ func multicaNativeHandler(store *PublicStore, binding, policy string) http.Handl
 		}
 		// Recheck historical consent and removal at fetch/publication time,
 		// including when an old native notification is delivered much later.
-		snapshot, err := store.ExportMulticaCase(request.CaseID, binding, policy)
+		snapshot, err := store.ExportMulticaCase(request.CaseID, binding, policy, legacy...)
 		if err != nil {
 			writeStoreError(w, err)
 			return
@@ -161,8 +161,8 @@ func multicaAssessmentProjection(p ProjectionRequest) bool {
 
 // StartMulticaNative exposes public snapshots and explicit public updates,
 // never legacy feedback, receipt secrets or deletion-completion acknowledgments.
-func StartMulticaNative(socket string, store *PublicStore, binding, policy string) (*http.Server, net.Listener, error) {
-	if !validHash(binding) || !publicRevisionPattern.MatchString(policy) || policy == "none-v1" {
+func StartMulticaNative(socket string, store *PublicStore, binding, policy string, legacy ...string) (*http.Server, net.Listener, error) {
+	if _, err := multicaPolicySet(policy, legacy); err != nil || !validHash(binding) {
 		return nil, nil, ErrInvalid
 	}
 	if info, err := os.Lstat(socket); err == nil {
@@ -183,6 +183,6 @@ func StartMulticaNative(socket string, store *PublicStore, binding, policy strin
 		listener.Close()
 		return nil, nil, fmt.Errorf("native feedback socket unavailable")
 	}
-	server := &http.Server{Handler: multicaNativeHandler(store, binding, policy), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 10 * time.Second, MaxHeaderBytes: 4096}
+	server := &http.Server{Handler: multicaNativeHandler(store, binding, policy, legacy...), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 10 * time.Second, MaxHeaderBytes: 4096}
 	return server, listener, nil
 }
