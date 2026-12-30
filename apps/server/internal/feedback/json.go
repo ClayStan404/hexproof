@@ -25,12 +25,24 @@ func readBounded(r io.Reader, maximum int64) ([]byte, error) {
 // encoding/json alone accepts repeated keys. Validate the token stream before
 // decoding into closed DTOs, including nested objects and bounded nesting.
 func decodeClosed(raw []byte, target any) error {
+	return decodeClosedLimit(raw, target, 8192)
+}
+
+// Stored contribution payloads embed base64 attachment bytes; their file size is
+// bounded by readBounded(8<<20) and blob bytes are checked against immutable
+// manifest attachments after decoding. Keep the general closed-decoder string
+// bound for every other input.
+func decodeClosedPayload(raw []byte, target any) error {
+	return decodeClosedLimit(raw, target, 8<<20)
+}
+
+func decodeClosedLimit(raw []byte, target any, maxString int) error {
 	if !utf8.Valid(raw) {
 		return ErrInvalid
 	}
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.UseNumber()
-	if err := walkJSON(d, 0); err != nil {
+	if err := walkJSON(d, 0, maxString); err != nil {
 		return err
 	}
 	if _, err := d.Token(); err != io.EOF {
@@ -41,7 +53,7 @@ func decodeClosed(raw []byte, target any) error {
 	return d.Decode(target)
 }
 
-func walkJSON(d *json.Decoder, depth int) error {
+func walkJSON(d *json.Decoder, depth, maxString int) error {
 	if depth > 16 {
 		return ErrInvalid
 	}
@@ -49,7 +61,7 @@ func walkJSON(d *json.Decoder, depth int) error {
 	if err != nil {
 		return ErrInvalid
 	}
-	if s, ok := t.(string); ok && len(s) > 8192 {
+	if s, ok := t.(string); ok && len(s) > maxString {
 		return ErrInvalid
 	}
 	delim, ok := t.(json.Delim)
@@ -69,7 +81,7 @@ func walkJSON(d *json.Decoder, depth int) error {
 				return ErrInvalid
 			}
 			keys[k] = true
-			if err := walkJSON(d, depth+1); err != nil {
+			if err := walkJSON(d, depth+1, maxString); err != nil {
 				return err
 			}
 		}
@@ -78,7 +90,7 @@ func walkJSON(d *json.Decoder, depth int) error {
 			if n >= 1024 {
 				return ErrInvalid
 			}
-			if err := walkJSON(d, depth+1); err != nil {
+			if err := walkJSON(d, depth+1, maxString); err != nil {
 				return err
 			}
 		}

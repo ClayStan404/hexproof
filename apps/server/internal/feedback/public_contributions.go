@@ -36,7 +36,7 @@ func (s *PublicStore) payload(caseID string, c publicContribution) (publicContri
 		return p, ErrInvalid
 	}
 	raw, err := readBounded(f, 8<<20)
-	if err != nil || decodeClosed(raw, &p) != nil {
+	if err != nil || decodeClosedPayload(raw, &p) != nil {
 		return p, ErrInvalid
 	}
 	if c.Kind == "reply" {
