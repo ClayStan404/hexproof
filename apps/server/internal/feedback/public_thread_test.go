@@ -96,6 +96,31 @@ func finishChild(t *testing.T, s *PublicStore, id string) {
 		t.Fatal(err)
 	}
 }
+func TestPublicStoreReopensLargeReplyAttachment(t *testing.T) {
+	_, sub := publicFixture(t)
+	s, now := publicStoreTest(t)
+	finishRoot(t, s, sub)
+	reply := replyFixture(t, addLargePublicImage(t, sub), replyTestID)
+	if len(reply.Blobs) != 1 || len(reply.Blobs[0].Bytes) <= 8192 {
+		t.Fatal("reply fixture lacks a large attachment")
+	}
+	if _, _, err := s.AcceptReply(sub.Manifest.SubmissionID, testSecret, reply); err != nil {
+		t.Fatal(err)
+	}
+	dir := s.dir
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := openPublicStore(dir, Limits{}, func() time.Time { return *now }, nil)
+	if err != nil {
+		t.Fatal("reopen with large reply attachment", err)
+	}
+	defer reopened.Close()
+	if _, err := reopened.payload(sub.Manifest.SubmissionID, publicContribution{ID: replyTestID, Kind: "reply", Digest: reply.Digest}); err != nil {
+		t.Fatal("large reply payload no longer decodes", err)
+	}
+}
+
 func TestPublicReplyHTTPContractAndCapability(t *testing.T) {
 	c, sub := publicFixture(t)
 	s, _ := publicStoreTest(t)

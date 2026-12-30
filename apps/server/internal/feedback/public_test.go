@@ -153,6 +153,30 @@ func addPublicImage(t *testing.T, sub PublicSubmission) PublicSubmission {
 	sub.Digest = PublicDigest(sub.ManifestBytes)
 	return sub
 }
+func addLargePublicImage(t *testing.T, sub PublicSubmission) PublicSubmission {
+	t.Helper()
+	var b bytes.Buffer
+	img := image.NewNRGBA(image.Rect(0, 0, 256, 256))
+	state := uint32(1)
+	for i := range img.Pix {
+		state = state*1664525 + 1013904223
+		img.Pix[i] = byte(state >> 24)
+	}
+	if err := png.Encode(&b, img); err != nil {
+		t.Fatal(err)
+	}
+	raw := b.Bytes()
+	if len(raw) <= 8192 {
+		t.Fatal("large attachment fixture is too small", len(raw))
+	}
+	a := Attachment{ID: "screenshot-large", Kind: "screenshot", MediaType: "image/png", ByteLength: int64(len(raw)), SHA256: hashBytes(raw)}
+	sub.Manifest.Attachments = []Attachment{a}
+	sub.Blobs = []Blob{{Attachment: a, Bytes: raw}}
+	sub.ManifestBytes, _ = json.Marshal(sub.Manifest)
+	sub.Digest = PublicDigest(sub.ManifestBytes)
+	return sub
+}
+
 func TestPublicAssetsExactAndRevokedDuringFlight(t *testing.T) {
 	c, sub := publicFixture(t)
 	sub = addPublicImage(t, sub)
