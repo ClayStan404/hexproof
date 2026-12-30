@@ -284,7 +284,10 @@ Mika delegates missing independent review instead of self-approving code, and
 reuses valid approval rather than adding a second full review. Pending external
 information stays blocked and unaccepted work stays backlog. A finished source
 task does not wait for a later package release or recurring human acceptance;
-active receiver cases remain eligible for follow-up and release delivery.
+active receiver cases remain eligible for follow-up and release delivery. Stale
+feedback tasks waiting on reporter information follow the
+[30-day closure policy](multica-feedback.md#stale-feedback-task-closure);
+closing the native task does not close the receiver case or GitHub issue.
 
 Read back the actual native workflow and its injected brief; changing repository
 prose alone does not override runtime status rules. Validate the transition on

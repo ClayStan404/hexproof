@@ -254,6 +254,29 @@ remain in force before returning content. A failed or lost response must not be
 interpreted as proof that nothing reached the native platform or that no
 earlier run fetched content.
 
+### Stale feedback task closure
+
+A native feedback task that is waiting for reporter information is closed as
+`cancelled` when a fresh receiver snapshot shows that more than 30 days have
+passed since the latest user contribution or reply (`ReceivedAt` across
+`Contributions` and `Replies`). The latest user input timestamp is the only
+clock for this policy; native issue update time, internal projections, delivery
+timestamps and operator activity do not reset it. If the receiver read fails,
+is incomplete, or the task still has active implementation, review, merge or
+release work (or shared work justified by another active report), leave the
+task unchanged. A parent coordination task may be cancelled only when all of
+its feedback children are stale and closed.
+
+Apply the closure with `multica issue status <id> cancelled --no-start`; do not
+start an agent run or send a closure projection. Closing the native task does
+not close the receiver case or GitHub issue, delete public history, cancel
+shared development, or remove withdrawal/removal obligations. Do not resubmit
+outcomes for it. If the reporter provides new input later, the receiver case
+remains eligible for normal discovery/intake as new work; do not automatically
+reopen the cancelled task or repeat earlier work. Daily reconciliation applies
+this policy with fresh bounded receiver reads and records the closed task IDs
+and latest user-input timestamps in its report.
+
 ### Publish an explicit public result
 
 ```json

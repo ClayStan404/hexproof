@@ -128,6 +128,13 @@ to identify changed records and due waits before opening detailed histories.
 5. Continue the existing release candidate/tag/run. Keep the configured action
    and time limits; an unresolved or incomplete scan remains visible. Do not
    turn a limit into success or create a replacement CI run without reconciliation.
+6. Apply the [stale feedback task closure](multica-feedback.md#stale-feedback-task-closure)
+   policy using fresh bounded receiver reads: close native feedback tasks
+   waiting for reporter information when the latest user contribution or reply
+   is more than 30 days old, using `multica issue status <id> cancelled --no-start`.
+   Preserve receiver cases, public issues, shared active work and
+   withdrawal/removal obligations; record closed task IDs and latest user-input
+   timestamps in the reconciliation report.
 
 These are native runbook rules, not a new application recovery engine. Receiver
 idempotency, GitHub expected-head operations and qualification checks remain
