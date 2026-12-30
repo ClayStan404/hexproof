@@ -257,25 +257,48 @@ earlier run fetched content.
 ### Stale feedback task closure
 
 A native feedback task that is waiting for reporter information is closed as
-`cancelled` when a fresh receiver snapshot shows that more than 30 days have
-passed since the latest user contribution or reply (`ReceivedAt` across
-`Contributions` and `Replies`). The latest user input timestamp is the only
-clock for this policy; native issue update time, internal projections, delivery
-timestamps and operator activity do not reset it. If the receiver read fails,
-is incomplete, or the task still has active implementation, review, merge or
-release work (or shared work justified by another active report), leave the
-task unchanged. A parent coordination task may be cancelled only when all of
-its feedback children are stale and closed.
+`cancelled` only when a fresh full receiver snapshot (saved with `read --output`,
+not only a compact summary) establishes all of the following:
 
-Apply the closure with `multica issue status <id> cancelled --no-start`; do not
-start an agent run or send a closure projection. Closing the native task does
-not close the receiver case or GitHub issue, delete public history, cancel
-shared development, or remove withdrawal/removal obligations. Do not resubmit
-outcomes for it. If the reporter provides new input later, the receiver case
-remains eligible for normal discovery/intake as new work; do not automatically
-reopen the cancelled task or repeat earlier work. Daily reconciliation applies
-this policy with fresh bounded receiver reads and records the closed task IDs
-and latest user-input timestamps in its report.
+- The case is `State: "active"` and has at least one user timestamp in
+  `Contributions[].ReceivedAt` or `Replies[].ReceivedAt`; the latest such
+  timestamp is more than 30 days old. Closed/removed snapshots or snapshots with
+  no user timestamp do not qualify.
+- For the current `InputRevision`, the latest published projection has
+  `WorkState: "needs-information"` with a verified published question
+  (`QuestionPublication` matches the question ID/revision in
+  `PublishedProjections`), and the answer deadline
+  `QuestionPublication.PublishedAt + Question.TimeoutSeconds` has passed.
+  Pending or unpublished questions, other work states, and a still-open answer
+  window do not qualify; delayed publication is not user silence.
+- The native task's current handoff or latest recorded state explicitly says it
+  is waiting for the reporter, with no other unresolved blocker, and no
+  queued, running or assigned child implementation/review/merge/release work.
+  If the waiting reason is ambiguous, leave the task unchanged. Preserve shared
+  work still justified by another active report.
+
+The latest user input timestamp is the only user-activity clock; native issue
+update time, internal projections, delivery timestamps and operator activity do
+not reset it. Before cancelling, record the closure basis in task metadata (for
+example `hexproof_stale_feedback_closure` with policy revision
+`stale-feedback-30d-v1`, case ID, latest user-input timestamp, input revision,
+question ID/revision/publication time/timeout and closure time), without an
+agent mention or user-facing comment. Apply the status change with
+`multica issue status <id> cancelled --no-start`; do not start an agent run or
+send a projection or public reply. A parent coordination task may be cancelled
+only when every feedback child task is terminal (`done` or `cancelled`), none is
+queued, running or assigned, and the parent has no other active work or blocker.
+
+Closing the native task does not close the receiver case or GitHub issue, delete
+public history, cancel shared development, or remove withdrawal/removal
+obligations. Do not resubmit outcomes for it. A cancelled stale task is not
+automatically reopened when the reporter provides new input; the receiver case
+remains eligible for normal discovery/intake, which may create a new native task
+associated with the same case/binding and reference the cancelled predecessor
+(or Mika may explicitly decide to reopen it). Daily reconciliation applies this
+policy with fresh bounded full snapshot reads and records the closed task IDs,
+closure metadata and latest user-input timestamps in its report, retaining a
+resumable remainder when its action or time budget is exhausted.
 
 ### Publish an explicit public result
 

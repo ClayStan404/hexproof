@@ -55,7 +55,12 @@ forged event, new notification identity or broader native credentials.
    any withdrawal obligations. A public issue alone never authorizes dispatch.
 3. Query canonical native metadata by case and binding across all statuses with
    complete bounded pagination. Existing tasks, including done/blocked tasks,
-   are reconciled for new input or missing delivery rather than duplicated.
+   are reconciled for new input or missing delivery rather than duplicated. A
+   task explicitly closed under the
+   [stale feedback task closure](multica-feedback.md#stale-feedback-task-closure)
+   policy is a closed predecessor: later user input may create a new native task
+   associated with the same case/binding and referencing that predecessor, and
+   must not silently reopen or duplicate an active task.
 4. For a verified unassociated case, repeat that lookup immediately before
    creating one unassigned/backlog issue. Save its case/binding/input/policy and
    discovery origin before assigning the permitted coordinator. Record that

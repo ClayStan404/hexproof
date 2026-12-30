@@ -282,12 +282,13 @@ task after verified review/checks/merge and required published source delivery;
 a release task after its separately authorized qualification and publication.
 Mika delegates missing independent review instead of self-approving code, and
 reuses valid approval rather than adding a second full review. Pending external
-information stays blocked and unaccepted work stays backlog. A finished source
-task does not wait for a later package release or recurring human acceptance;
-active receiver cases remain eligible for follow-up and release delivery. Stale
+information stays blocked and unaccepted work stays backlog, except that stale
 feedback tasks waiting on reporter information follow the
-[30-day closure policy](multica-feedback.md#stale-feedback-task-closure);
-closing the native task does not close the receiver case or GitHub issue.
+[30-day closure policy](multica-feedback.md#stale-feedback-task-closure) after
+the published answer window has elapsed; closing the native task does not close
+the receiver case or GitHub issue. A finished source
+task does not wait for a later package release or recurring human acceptance;
+active receiver cases remain eligible for follow-up and release delivery.
 
 Read back the actual native workflow and its injected brief; changing repository
 prose alone does not override runtime status rules. Validate the transition on
