@@ -217,11 +217,11 @@ would defeat this boundary. This access arrangement is not configured here.
 }
 ```
 
-The response is `{ "snapshot": <CaseSnapshot> }`. `CaseSnapshot` currently uses
-its Go field names, including `CaseID`, `State`, `InputRevision`,
-`RevocationRevision`, `Contributions` and `Replies`; do not assume lower-camel
-field names inside this object. Each contribution retains its digest, original
-policy and provenance. Contributions add structured `Category`, `Description`
+The response is `{ "snapshot": <CaseSnapshot> }`. Top-level `CaseSnapshot` fields
+use Go field names, including `CaseID`, `State`, `InputRevision`,
+`RevocationRevision`, `Contributions` and `Replies`; nested `Question` objects
+retain lower-camel JSON tags (`id`, `revision`, `timeoutSeconds`). Each
+contribution retains its digest, original policy and provenance. Contributions add structured `Category`, `Description`
 and `Context` alongside the compatible `Text` representation. Use these fields
 instead of parsing labels back out of prose. Pending replies expose delivery
 observations, not their unpublished text. `PublishedProjections` supplies only
@@ -253,6 +253,63 @@ conservative cleanup obligation are recorded before notification delivery, and
 remain in force before returning content. A failed or lost response must not be
 interpreted as proof that nothing reached the native platform or that no
 earlier run fetched content.
+
+### Stale feedback task closure
+
+A native feedback task that is waiting for reporter information is closed as
+`cancelled` only when a fresh full receiver snapshot (saved with `read --output`,
+not only a compact summary) establishes all of the following:
+
+- The case is `State: "active"` and the latest published user input is more than
+  30 days old. Take `ReceivedAt` only from published `Contributions` entries
+  (non-empty `PublishedAt`) or published `Replies` entries
+  (`PublicationState: "published"`); a received-but-unpublished or stalled reply
+  is not silence and leaves the task unchanged. Closed/removed snapshots or
+  snapshots without a published user timestamp do not qualify.
+- For the current `InputRevision`, `LatestProjection` has
+  `ExpectedInputRevision` equal to `InputRevision`, `PublicationState` equal to
+  `"published"`, and the same `ID` as the latest published projection in
+  `PublishedProjections`. That projection has `WorkState: "needs-information"`
+  with a verified published question (`QuestionPublication` matches
+  `Question.id`/`Question.revision` in `PublishedProjections`), and the answer
+  deadline `QuestionPublication.PublishedAt + Question.timeoutSeconds` has
+  passed. There must be no newer pending, partial or stalled projection for the
+  current `InputRevision`. Pending or unpublished questions, other work states,
+  and a still-open answer window do not qualify; delayed publication is not
+  user silence.
+- The native task's current handoff or latest recorded state explicitly says it
+  is waiting for the reporter, with no other unresolved blocker, no queued or
+  running run on the task itself, and no child implementation/review/merge/
+  release work queued, dispatched or running (only terminal `done`/`cancelled`
+  children remain). If the waiting reason is ambiguous, leave the task
+  unchanged. Preserve shared work still justified by another active report.
+
+The latest published user-input timestamp is the only user-activity clock;
+native issue update time, internal projections, delivery timestamps and
+operator activity do not reset it. Before cancelling, write required task
+metadata `hexproof_stale_feedback_closure` with `policy:
+"stale-feedback-30d-v1"`, case ID, latest published user-input timestamp, input
+revision, question `id`/`revision`/publication time/`timeoutSeconds` and closure
+time, without an agent mention or user-facing comment. Apply the status change
+with `multica issue status <id> cancelled --no-start`; do not start an agent run
+or send a projection or public reply. A parent coordination task may be
+cancelled only when every child task is terminal (`done` or `cancelled`), no
+queued, dispatched or running child runs exist, and the parent has no other
+active work, blocker or queued/running run.
+
+Closing the native task does not close the receiver case or GitHub issue, delete
+public history, cancel shared development, or remove withdrawal/removal
+obligations. Do not resubmit outcomes for it. A cancelled stale task is not
+automatically reopened when the reporter provides new input; the receiver case
+remains eligible for normal discovery/intake, which may create a new native task
+associated with the same case/binding and reference the cancelled predecessor
+(or Mika may explicitly decide to reopen it). The new-task path follows the same
+immediate pre-create lookup and saved association requirements as discovery
+(rechecking case/binding/input/policy immediately before creation and recording
+the closed predecessor). Daily reconciliation applies this policy with fresh
+bounded full snapshot reads and records the closed task IDs, closure metadata
+and latest user-input timestamps in its report, retaining a resumable remainder
+when its action or time budget is exhausted.
 
 ### Publish an explicit public result
 
@@ -365,7 +422,11 @@ receipt capabilities.
 >
 > For active content, resolve its existing association and latest verified
 > handoff before creating work. Read current state and new events; rescan history
-> only for missing/conflicting evidence. Maintain the fixed
+> only for missing/conflicting evidence. If the only existing association is a
+> predecessor cancelled under the
+> [stale feedback task closure](#stale-feedback-task-closure) policy, treat later
+> input as new work under that policy's new-task path; do not silently reopen it
+> or duplicate an active task. Maintain the fixed
 > [current handoff](autonomous-development.md#current-handoff); continue the same
 > case. Native replay never permits repeating an external action.
 > Use the project's native metadata filter for `hexproof_case_id`, retaining

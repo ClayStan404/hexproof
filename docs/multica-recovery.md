@@ -55,12 +55,21 @@ forged event, new notification identity or broader native credentials.
    any withdrawal obligations. A public issue alone never authorizes dispatch.
 3. Query canonical native metadata by case and binding across all statuses with
    complete bounded pagination. Existing tasks, including done/blocked tasks,
-   are reconciled for new input or missing delivery rather than duplicated.
-4. For a verified unassociated case, repeat that lookup immediately before
-   creating one unassigned/backlog issue. Save its case/binding/input/policy and
-   discovery origin before assigning the permitted coordinator. Record that
-   original webhook lineage is unknown; do not claim a replay or mint new input.
-   Native association is not a global lock: reconcile a concurrent discovery.
+   are reconciled for new input or missing delivery rather than duplicated. A
+   task explicitly closed under the
+   [stale feedback task closure](multica-feedback.md#stale-feedback-task-closure)
+   policy is a closed predecessor: later user input may create a new native task
+   associated with the same case/binding and referencing that predecessor, and
+   must not silently reopen or duplicate an active task. Such a case follows
+   the same immediate pre-create lookup and saved association requirements as a
+   new unassociated case in step 4, including recording the closed predecessor.
+4. For a verified unassociated case, or a case whose only predecessor was
+   cancelled under the stale-feedback policy, repeat that lookup immediately
+   before creating one unassigned/backlog issue. Save its case/binding/input/
+   policy, discovery origin and any closed predecessor before assigning the
+   permitted coordinator. Record that original webhook lineage is unknown; do
+   not claim a replay or mint new input. Native association is not a global
+   lock: reconcile a concurrent discovery.
 5. Share the invocation's action/time budget with other recovery. Use the
    configured page/candidate limits and preserve unresolved candidates. Record
    counts, covered interval, remaining pages and a `publicDiscoveryCheckpoint`
