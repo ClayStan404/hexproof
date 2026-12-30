@@ -164,8 +164,12 @@ obligations. Fresh V2 deployment needs no SMTP configuration.
 A receiver fix can be deployed independently of the application release. Use
 the same deployment entry point and private inputs below; this mode only updates
 an existing, active receiver. It preserves configuration, credential bytes and
-ownership, the installed unit, enable state and both stores. A change requiring
-different configuration or a service template uses the normal release procedure.
+ownership, the installed unit, enable state and both stores. A reviewed
+configuration change may be combined with the binary update only by setting
+`HEXPROOF_FEEDBACK_ALLOW_CONFIG_UPDATE=1` with explicit component identities;
+the installer validates the new configuration with the candidate binary and
+rolls back both binary and configuration if activation fails. Unit and
+credential changes still use the normal release procedure.
 
 After the public PR, independent review and required checks are complete,
 dispatch `.github/workflows/feedback.yml` on `master`, supplying that exact
