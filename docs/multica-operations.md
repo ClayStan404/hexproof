@@ -130,14 +130,16 @@ to identify changed records and due waits before opening detailed histories.
    turn a limit into success or create a replacement CI run without reconciliation.
 6. Apply the [stale feedback task closure](multica-feedback.md#stale-feedback-task-closure)
    policy using fresh bounded full receiver snapshots within the existing
-   action/time budget: close native feedback tasks waiting for reporter
-   information only when the latest user contribution or reply is more than 30
-   days old, the published question's answer window has elapsed, and no other
-   blocker or active/queued/assigned child work exists. Record the closure
-   basis metadata and apply `multica issue status <id> cancelled --no-start`.
-   Preserve receiver cases, public issues, shared active work and
-   withdrawal/removal obligations; report closed task IDs and latest user-input
-   timestamps, retaining a resumable remainder when the budget is exhausted.
+   action/time budget. Close a native feedback task as `cancelled --no-start`
+   only when every condition in that section holds (active case, latest
+   published user input more than 30 days old, current-revision
+   `needs-information` with elapsed published-question answer window and no
+   newer unpublished projection, explicit reporter wait with no other blocker
+   or queued/running task work, and no shared active work). Write the required
+   closure metadata first. Preserve receiver cases, public issues, shared active
+   work and withdrawal/removal obligations; report closed task IDs and latest
+   user-input timestamps, retaining a resumable remainder when the budget is
+   exhausted.
 
 These are native runbook rules, not a new application recovery engine. Receiver
 idempotency, GitHub expected-head operations and qualification checks remain
