@@ -22,6 +22,7 @@
     "workspaceId": "00000000-0000-0000-0000-000000000000",
     "autopilotId": "00000000-0000-0000-0000-000000000000",
     "providerPolicyRevision": "REPLACE_WITH_APPROVED_PROVIDER_POLICY",
+    "legacyProviderPolicies": [],
     "socket": "/var/lib/hexproof-feedback/native.sock"
   }
 }

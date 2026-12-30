@@ -71,11 +71,32 @@ func validMulticaPolicy(policy string) bool {
 	return publicRevisionPattern.MatchString(policy) && policy != "none-v1"
 }
 
+func multicaPolicySet(policy string, legacy []string) (map[string]struct{}, error) {
+	if !validMulticaPolicy(policy) || len(legacy) > maxLegacyProviderPolicies {
+		return nil, ErrInvalid
+	}
+	policies := map[string]struct{}{policy: {}}
+	for _, historical := range legacy {
+		if !validMulticaPolicy(historical) || historical == policy {
+			return nil, ErrInvalid
+		}
+		if _, duplicate := policies[historical]; duplicate {
+			return nil, ErrInvalid
+		}
+		policies[historical] = struct{}{}
+	}
+	return policies, nil
+}
+
 // Policy is checked against immutable manifests before binding or exporting.
 // Pending replies are not exported and cannot authorize or block public input.
-func (s *PublicStore) multicaPolicy(r PublicRecord, policy string) error {
-	if !validMulticaPolicy(policy) || r.Submission == nil ||
-		r.Submission.Manifest.Disclosure.ProviderPolicyRevision != policy {
+// Explicitly configured legacy policies may continue processing already
+// published cases, but cannot authorize new submissions or mutate manifests.
+func (s *PublicStore) multicaPolicy(r PublicRecord, policies map[string]struct{}) error {
+	if r.Submission == nil {
+		return ErrInvalid
+	}
+	if _, allowed := policies[r.Submission.Manifest.Disclosure.ProviderPolicyRevision]; !allowed {
 		return ErrInvalid
 	}
 	for _, c := range r.Contributions {
@@ -86,17 +107,14 @@ func (s *PublicStore) multicaPolicy(r PublicRecord, policy string) error {
 		if err != nil {
 			return err
 		}
-		if p.Reply.Manifest.Disclosure.ProviderPolicyRevision != policy {
+		if _, allowed := policies[p.Reply.Manifest.Disclosure.ProviderPolicyRevision]; !allowed {
 			return ErrInvalid
 		}
 	}
 	return nil
 }
 
-func (s *PublicStore) multicaRecord(id, binding, policy string) (PublicRecord, error) {
-	if !validMulticaPolicy(policy) {
-		return PublicRecord{}, ErrInvalid
-	}
+func (s *PublicStore) multicaRecordWithPolicies(id, binding string, policies map[string]struct{}) (PublicRecord, error) {
 	r, err := s.loadBridgeCase(id, binding)
 	if err != nil {
 		return r, err
@@ -112,10 +130,18 @@ func (s *PublicStore) multicaRecord(id, binding, policy string) (PublicRecord, e
 	if r.Receipt.PublicationState != "published" || r.Receipt.PublishedAt == "" {
 		return r, nil
 	}
-	if err := s.multicaPolicy(r, policy); err != nil {
+	if err := s.multicaPolicy(r, policies); err != nil {
 		return r, err
 	}
 	return r, nil
+}
+
+func (s *PublicStore) multicaRecord(id, binding, policy string, legacy ...string) (PublicRecord, error) {
+	policies, err := multicaPolicySet(policy, legacy)
+	if err != nil {
+		return PublicRecord{}, err
+	}
+	return s.multicaRecordWithPolicies(id, binding, policies)
 }
 
 func (s *PublicStore) multicaEvent(r PublicRecord, binding string) (*MulticaEvent, error) {
@@ -164,13 +190,14 @@ func (s *PublicStore) multicaDue(r PublicRecord, desired *MulticaEvent) bool {
 // A zero limit returns the bounded case index so a caller can report rejected
 // policies or changed targets without starving later eligible cases. A positive
 // limit is applied only after eligibility and due-time filtering.
-func (s *PublicStore) ListMulticaCandidates(binding, policy string, limit int) ([]string, error) {
+func (s *PublicStore) ListMulticaCandidates(binding, policy string, limit int, legacy ...string) ([]string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.failed || s.closed {
 		return nil, ErrUnavailable
 	}
-	if !validHash(binding) || !validMulticaPolicy(policy) || limit < 0 || limit > 128 {
+	policies, err := multicaPolicySet(policy, legacy)
+	if err != nil || !validHash(binding) || limit < 0 || limit > 128 {
 		return nil, ErrInvalid
 	}
 	ids := make([]string, 0, len(s.entries))
@@ -183,7 +210,7 @@ func (s *PublicStore) ListMulticaCandidates(binding, policy string, limit int) (
 	}
 	out := make([]string, 0, limit)
 	for _, id := range ids {
-		r, err := s.multicaRecord(id, binding, policy)
+		r, err := s.multicaRecordWithPolicies(id, binding, policies)
 		if err != nil {
 			continue
 		}
@@ -205,10 +232,10 @@ func multicaRetryDelay(attempt int) time.Duration {
 
 // Prepare persists the export obligation and the attempt before network I/O.
 // New input waits behind an uncertain event; deletion supersedes that event.
-func (s *PublicStore) PrepareMulticaDelivery(id, binding, policy string) (*MulticaDelivery, error) {
+func (s *PublicStore) PrepareMulticaDelivery(id, binding, policy string, legacy ...string) (*MulticaDelivery, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	r, err := s.multicaRecord(id, binding, policy)
+	r, err := s.multicaRecord(id, binding, policy, legacy...)
 	if err != nil {
 		return nil, err
 	}
@@ -291,10 +318,10 @@ func (s *PublicStore) RecordMulticaDelivery(id, binding, key string, result Mult
 
 // ExportMulticaCase checks all published manifests under the same store lock
 // used to pin the destination and construct the public-only snapshot.
-func (s *PublicStore) ExportMulticaCase(id, binding, policy string) (CaseSnapshot, error) {
+func (s *PublicStore) ExportMulticaCase(id, binding, policy string, legacy ...string) (CaseSnapshot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	r, err := s.multicaRecord(id, binding, policy)
+	r, err := s.multicaRecord(id, binding, policy, legacy...)
 	if err != nil {
 		return CaseSnapshot{}, err
 	}

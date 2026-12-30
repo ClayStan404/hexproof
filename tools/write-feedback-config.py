@@ -97,10 +97,21 @@ def validate_receiver_match(value, raw):
             or any(not value[key] or value[key] != public.get(other) for key, other in fields.items())):
         raise ValueError("Client and receiver publication settings differ")
     native = receiver.get("multica")
-    if native is not None and (not isinstance(native, dict)
-                              or native.get("providerPolicyRevision") != value["providerPolicyRevision"]
-                              or value["providerPolicyRevision"] == "none-v1"):
-        raise ValueError("Multica processing policy differs from the public disclosure")
+    if native is not None:
+        if (not isinstance(native, dict)
+                or native.get("providerPolicyRevision") != value["providerPolicyRevision"]
+                or value["providerPolicyRevision"] == "none-v1"):
+            raise ValueError("Multica processing policy differs from the public disclosure")
+        legacy = native.get("legacyProviderPolicies")
+        if legacy is None:
+            legacy = []
+        if (not isinstance(legacy, list) or len(legacy) > 8
+                or any(not isinstance(policy, str)
+                       or not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", policy)
+                       or policy == "none-v1" or policy == value["providerPolicyRevision"]
+                       for policy in legacy)
+                or len(set(legacy)) != len(legacy)):
+            raise ValueError("Multica legacy provider policies are invalid")
 
 
 def main():

@@ -66,6 +66,18 @@ func TestReceiverMulticaConfigurationBoundary(t *testing.T) {
 	if err := base.Validate(); err != nil {
 		t.Fatal(err)
 	}
+	withLegacy := base
+	withLegacy.Multica = &MulticaConfig{
+		WebhookFile:            native.WebhookFile,
+		WorkspaceID:            native.WorkspaceID,
+		AutopilotID:            native.AutopilotID,
+		ProviderPolicyRevision: native.ProviderPolicyRevision,
+		LegacyProviderPolicies: []string{"legacy-policy-v1"},
+		Socket:                 native.Socket,
+	}
+	if err := withLegacy.Validate(); err != nil {
+		t.Fatal("explicit legacy provider policy was rejected", err)
+	}
 	for _, test := range []struct {
 		name   string
 		mutate func(*Config)
@@ -80,6 +92,13 @@ func TestReceiverMulticaConfigurationBoundary(t *testing.T) {
 			c.Public.ProviderPolicyRevision = "none-v1"
 		}},
 		{"different policy", func(c *Config) { c.Multica.ProviderPolicyRevision = "another-policy" }},
+		{"legacy duplicate", func(c *Config) { c.Multica.LegacyProviderPolicies = []string{"legacy-v1", "legacy-v1"} }},
+		{"legacy current", func(c *Config) { c.Multica.LegacyProviderPolicies = []string{c.Multica.ProviderPolicyRevision} }},
+		{"legacy none", func(c *Config) { c.Multica.LegacyProviderPolicies = []string{"none-v1"} }},
+		{"legacy malformed", func(c *Config) { c.Multica.LegacyProviderPolicies = []string{"bad policy"} }},
+		{"legacy capacity", func(c *Config) {
+			c.Multica.LegacyProviderPolicies = []string{"legacy-1", "legacy-2", "legacy-3", "legacy-4", "legacy-5", "legacy-6", "legacy-7", "legacy-8", "legacy-9"}
+		}},
 		{"legacy socket", func(c *Config) { c.Multica.Socket = c.AdminSocket }},
 		{"public store socket", func(c *Config) { c.Multica.Socket = filepath.Join(c.Public.DataDir, "native.sock") }},
 		{"arbitrary legacy entry", func(c *Config) { c.Multica.Socket = filepath.Join(c.DataDir, "other.sock") }},

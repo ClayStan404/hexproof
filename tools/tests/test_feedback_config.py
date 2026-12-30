@@ -168,6 +168,21 @@ class FeedbackConfigTests(unittest.TestCase):
                                "webhookFile": "/nonexistent/private-webhook"}
         CONFIG.validate_receiver_match(client, json.dumps(receiver))
 
+    def test_receiver_matching_allows_explicit_legacy_provider_policies(self):
+        client = dict(self.enabled(), providerPolicyRevision="approved-team-v1")
+        receiver = self.receiver()
+        receiver["public"]["providerPolicyRevision"] = client["providerPolicyRevision"]
+        receiver["multica"] = {"providerPolicyRevision": client["providerPolicyRevision"],
+                               "legacyProviderPolicies": ["legacy-v1"],
+                               "webhookFile": "/nonexistent/private-webhook"}
+        CONFIG.validate_receiver_match(client, json.dumps(receiver))
+        for legacy in (["legacy-v1", "legacy-v1"], ["approved-team-v1"], ["none-v1"],
+                       ["bad policy"], [f"legacy-{i}" for i in range(9)], "legacy-v1"):
+            bad = dict(receiver)
+            bad["multica"] = dict(receiver["multica"], legacyProviderPolicies=legacy)
+            with self.subTest(legacy=legacy), self.assertRaises(ValueError):
+                CONFIG.validate_receiver_match(client, json.dumps(bad))
+
     def test_receiver_matching_cli_preserves_previous_output_on_mismatch(self):
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)

@@ -59,6 +59,45 @@ func nativeRuntimeCall(t *testing.T, h http.Handler, request MulticaNativeReques
 	return w
 }
 
+func TestMulticaOutboxExplicitLegacyProviderPolicy(t *testing.T) {
+	legacy := "legacy-outbox-policy-v1"
+	s, _ := publicStoreTest(t)
+	sub := nativeRuntimeSubmission(t)
+	sub.Manifest.Disclosure.ProviderPolicyRevision = legacy
+	sub.ManifestBytes, _ = json.Marshal(sub.Manifest)
+	sub.Digest = PublicDigest(sub.ManifestBytes)
+	finishRoot(t, s, sub)
+	sender := &nativeRuntimeSender{status: "accepted"}
+	deliverMulticaEvents(context.Background(), s, sender, nativeRuntimePolicy)
+	if len(sender.events) != 0 {
+		t.Fatal("legacy policy dispatched without explicit configuration")
+	}
+	deliverMulticaEvents(context.Background(), s, sender, nativeRuntimePolicy, legacy)
+	if len(sender.events) != 1 || sender.events[0].InputRevision != 1 {
+		t.Fatal("explicit legacy policy outbox dispatch missing", sender.events)
+	}
+}
+
+func TestMulticaNativeExplicitLegacyProviderPolicy(t *testing.T) {
+	legacy := "legacy-runtime-policy-v1"
+	s, _ := publicStoreTest(t)
+	sub := nativeRuntimeSubmission(t)
+	sub.Manifest.Disclosure.ProviderPolicyRevision = legacy
+	sub.ManifestBytes, _ = json.Marshal(sub.Manifest)
+	sub.Digest = PublicDigest(sub.ManifestBytes)
+	id := sub.Manifest.SubmissionID
+	finishRoot(t, s, sub)
+	request := MulticaNativeRequest{Action: "snapshot", CaseID: id, Binding: bridgeTestBinding}
+	if w := nativeRuntimeCall(t, multicaNativeHandler(s, bridgeTestBinding, nativeRuntimePolicy), request); w.Code == 200 {
+		t.Fatal("legacy policy exported without explicit configuration")
+	}
+	w := nativeRuntimeCall(t, multicaNativeHandler(s, bridgeTestBinding, nativeRuntimePolicy, legacy), request)
+	var result MulticaNativeResult
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil || result.Snapshot == nil || len(result.Snapshot.Contributions) != 1 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+}
+
 func TestMulticaNativeFeedbackRoundTrip(t *testing.T) {
 	s, _ := publicStoreTest(t)
 	sub := nativeRuntimeSubmission(t)

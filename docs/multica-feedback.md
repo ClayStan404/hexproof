@@ -47,7 +47,8 @@ The optional top-level `multica` object belongs to a public V2 receiver:
     "webhookFile": "/etc/hexproof-feedback/multica-webhook",
     "workspaceId": "<native-workspace-uuid>",
     "autopilotId": "<native-autopilot-uuid>",
-    "providerPolicyRevision": "<qualified-processing-policy-revision>"
+    "providerPolicyRevision": "<qualified-processing-policy-revision>",
+    "legacyProviderPolicies": ["<explicitly-authorized-historical-policy-revision>"]
   }
 }
 ```
@@ -76,11 +77,17 @@ obligations; a destination/credential change needs an explicit migration and
 qualification procedure. This slice does not implement one.
 
 The processing-policy revision must match every contribution supplied in a
-snapshot. `none-v1`, unknown or incompatible historical policies do not acquire
-permission because a new workflow is configured. Public visibility alone is not
-AI-processing authorization. A native setup must qualify the actual Mika model,
-allowed team members and any additional provider that may receive the context
-against the deployed notice. A policy string is not live provider attestation.
+snapshot, except that `multica.legacyProviderPolicies` may explicitly list up to
+eight distinct, valid, non-`none-v1` historical policy revisions authorized by
+the owner for continued processing under the current route. The list is
+optional and excludes the current `providerPolicyRevision`. It does not rewrite
+immutable manifests, change recorded notice/consent, or permit new submissions
+using an old notice or policy; new public input must still match the current
+`public` configuration. Without that explicit listing, historical cases remain
+unread by native processing. Public visibility alone is not AI-processing
+authorization. A native setup must qualify the actual Mika model, allowed team
+members and any additional provider that may receive the context against the
+deployed notice. A policy string is not live provider attestation.
 
 Production activation is operation-specific: read the trusted
 [operator configuration](multica-operations.md#operator-configuration), receiver readiness and
