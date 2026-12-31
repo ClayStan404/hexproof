@@ -17,8 +17,9 @@ TestCase {
         height: 800
         visible: true
         property string openedScreen: ""
+        property int pops: 0
         function pushScreen(url) { openedScreen = url }
-        function popScreen() { }
+        function popScreen() { ++pops }
     }
     QtObject {
         id: hub
@@ -149,6 +150,7 @@ TestCase {
 
     function init() {
         window.openedScreen = ""
+        window.pops = 0
         window.width = 1280
         window.height = 800
         Theme.uiScale = 1
@@ -492,6 +494,16 @@ TestCase {
             mouseClick(row)
             compare(window.openedScreen, screen, name)
         }
+    }
+
+    function test_settingsModuleBackLeavesOnlyTheModule() {
+        // A module opens above the category list and its Back pops one page,
+        // so it returns to the categories and never skips them.
+        const module = createPage(catalogSettingsComponent)
+        const back = findChild(module, "screenBackButton")
+        verify(back !== null)
+        mouseClick(back)
+        compare(window.pops, 1)
     }
 
     function test_settingsModulesLoadIndependently() {
