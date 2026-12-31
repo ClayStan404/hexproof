@@ -89,6 +89,19 @@ def card_order(card):
             len(card["collector_number"]), card["collector_number"], card["set_code"], card["id"])
 
 
+def metadata_text(key, value):
+    # The Qt-based catalog builder binds JSON documents as QByteArray, which
+    # SQLite stores as BLOB even in the TEXT metadata column. The application
+    # reads such values as UTF-8 text, so the manifest and logical hash do too.
+    # Bytes that are not UTF-8 are rejected instead of being replaced.
+    if isinstance(value, bytes):
+        try:
+            return value.decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise ValueError(f"Catalog metadata {key!r} is a BLOB that is not UTF-8 text") from error
+    return value
+
+
 def load_catalog(path):
     path = path.resolve(strict=True)
     digest = hashlib.sha256()
@@ -96,7 +109,8 @@ def load_catalog(path):
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as database:
         database.row_factory = sqlite3.Row
         database.execute("BEGIN")
-        metadata = dict(database.execute("SELECT key, value FROM metadata ORDER BY key"))
+        metadata = {key: metadata_text(key, value)
+                    for key, value in database.execute("SELECT key, value FROM metadata ORDER BY key")}
         if metadata.get("schema_version") != "10":
             raise ValueError("A schema-10 catalog with legality and face metadata is required")
         digest.update(canonical_json(metadata).encode())

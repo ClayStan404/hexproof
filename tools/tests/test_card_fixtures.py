@@ -6,6 +6,7 @@ from contextlib import closing
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import sqlite3
 import tempfile
 import unittest
@@ -15,6 +16,12 @@ PATH = Path(__file__).resolve().parents[1] / "ui-automation/make-card-fixtures.p
 SPEC = importlib.util.spec_from_file_location("card_fixtures", PATH)
 FIXTURES = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(FIXTURES)
+
+# tools/card-database-builder binds this JSON document with QJsonDocument::toJson(),
+# so SQLite keeps it as a BLOB although the metadata column is declared TEXT.
+LIMITED_PRODUCT_SOURCE = ('{"date":"2026-12-26",'
+                          '"sha256":"74def37f0825db72b1e75081c58ed4fa69378d15dd811fcdf7899a8625d50160",'
+                          '"source":"MTGJSON AllSetFiles — 官方","version":"5.3.0+20261226"}')
 
 
 def write_catalog(path):
@@ -142,6 +149,77 @@ class CardFixtureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "eligible distinct cards"):
             FIXTURES.generate(self.catalog, self.root / "small", formats=("modern",))
         self.assertFalse((self.root / "small").exists())
+
+    def add_builder_metadata(self):
+        """Store metadata the way tools/card-database-builder does."""
+        with closing(sqlite3.connect(self.catalog)) as database, database:
+            database.executemany("INSERT INTO metadata VALUES (?, ?)", [
+                ("limited_product_count", "887"),
+                ("limited_product_source", LIMITED_PRODUCT_SOURCE.encode("utf-8"))])
+
+    def storage_class(self, key):
+        with closing(sqlite3.connect(self.catalog)) as database:
+            return database.execute("SELECT typeof(value) FROM metadata WHERE key=?", (key,)).fetchone()[0]
+
+    def test_blob_metadata_is_read_as_text_from_an_untouched_catalog(self):
+        self.add_builder_metadata()
+        self.assertEqual(self.storage_class("limited_product_source"), "blob")
+        before = self.catalog.read_bytes()
+        source = FIXTURES.generate(self.catalog, self.root / "blob", formats=("modern",))["source"]
+        self.assertEqual(source["metadata"]["limited_product_source"], LIMITED_PRODUCT_SOURCE)
+        self.assertEqual(source["metadata"]["limited_product_count"], "887")
+        self.assertEqual(self.storage_class("limited_product_source"), "blob")
+        self.assertEqual(self.catalog.read_bytes(), before)
+
+    def test_blob_metadata_takes_part_in_the_logical_hash(self):
+        self.add_builder_metadata()
+        source = FIXTURES.generate(self.catalog, self.root / "blob", formats=("modern",))["source"]
+        # Fixtures have been generated from a copy holding this row as TEXT;
+        # both storage classes are one logical catalog for verify-art-transfer.py.
+        copy = self.root / "text-copy.sqlite"
+        shutil.copyfile(self.catalog, copy)
+        with closing(sqlite3.connect(copy)) as database, database:
+            database.execute("UPDATE metadata SET value=CAST(value AS TEXT) WHERE key='limited_product_source'")
+        copied = FIXTURES.generate(copy, self.root / "text-copy", formats=("modern",))["source"]
+        self.assertEqual((copied["sha256"], copied["metadata"]), (source["sha256"], source["metadata"]))
+        with closing(sqlite3.connect(self.catalog)) as database, database:
+            database.execute("UPDATE metadata SET value=? WHERE key='limited_product_source'",
+                             (LIMITED_PRODUCT_SOURCE.replace("5.3.0", "5.4.0").encode("utf-8"),))
+        changed = FIXTURES.generate(self.catalog, self.root / "changed", formats=("modern",))["source"]
+        self.assertNotEqual(changed["sha256"], source["sha256"])
+
+    def test_text_and_null_metadata_are_reported_unchanged(self):
+        with closing(sqlite3.connect(self.catalog)) as database, database:
+            database.executemany("INSERT INTO metadata VALUES (?, ?)",
+                                 [("count", 120322), ("unfinished_source", None)])
+        source = FIXTURES.generate(self.catalog, self.root / "text", formats=("modern",))["source"]
+        self.assertEqual(source["metadata"], {
+            "schema_version": "10", "generated_at": "test-catalog",
+            "count": "120322", "unfinished_source": None})
+
+    def test_blob_metadata_that_is_not_utf8_text_is_rejected(self):
+        self.add_builder_metadata()
+        with closing(sqlite3.connect(self.catalog)) as database, database:
+            database.execute("UPDATE metadata SET value=? WHERE key='limited_product_source'", (b"\xff\x00text",))
+        before = self.catalog.read_bytes()
+        with self.assertRaisesRegex(ValueError, "limited_product_source"):
+            FIXTURES.generate(self.catalog, self.root / "malformed", formats=("modern",))
+        self.assertFalse((self.root / "malformed").exists())
+        self.assertEqual(self.catalog.read_bytes(), before)
+
+    def test_blob_metadata_does_not_relax_other_catalog_validation(self):
+        self.add_builder_metadata()
+        with closing(sqlite3.connect(self.catalog)) as database, database:
+            database.execute("UPDATE metadata SET value='9' WHERE key='schema_version'")
+            database.execute("UPDATE cards SET related_cards='not json' WHERE name='Alpha Instant'")
+        with self.assertRaisesRegex(ValueError, "schema-10"):
+            FIXTURES.generate(self.catalog, self.root / "old-schema", formats=("modern",))
+        with closing(sqlite3.connect(self.catalog)) as database, database:
+            database.execute("UPDATE metadata SET value='10' WHERE key='schema_version'")
+        with self.assertRaises(ValueError):
+            FIXTURES.generate(self.catalog, self.root / "bad-related", formats=("modern",))
+        self.assertFalse((self.root / "old-schema").exists())
+        self.assertFalse((self.root / "bad-related").exists())
 
 
 if __name__ == "__main__":
