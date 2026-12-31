@@ -297,6 +297,12 @@ Item {
                 capture("updated-catalog")
             })
         }
+        // The version check runs on the Card database module page. A module sits
+        // above the settings categories and Back leaves one page at a time, so
+        // leave that module before leaving Settings.
+        if (!artDownloadOnly)
+            add("Return to settings categories", () => click("screenBackButton"),
+                () => !!find("settingsCatalogModule"))
         add("Return from Settings", () => click("screenBackButton"),
             () => !!find("mainMenuDeckLibraryButton"))
         add("Open the library", () => click("mainMenuDeckLibraryButton", "mainMenuBody"),
